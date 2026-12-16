@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AutorizacaoControllerTest {
     private static final String SETOR = "{\"nome\":\"Biblioteca\",\"sigla\":\"BIB\"}";
     private static final String CHAMADO = """
-            {"titulo":"Projetor","descricao":"Não liga","local":"Sala 1","prioridade":"ALTA","categoriaId":1,"solicitanteId":1}""";
+            {"titulo":"Projetor","descricao":"Não liga","local":"Sala 1","prioridade":"ALTA","categoriaId":1}""";
     private static final String TECNICO = """
             {"nome":"Novo Técnico","email":"tec@ifrn.edu.br","matricula":"T1","senha":"senha123","tipo":"TECNICO","setorId":1}""";
 
@@ -103,7 +103,7 @@ class AutorizacaoControllerTest {
     void solicitanteAbreChamado() throws Exception {
         mvc.perform(post("/chamados").contentType(MediaType.APPLICATION_JSON).content(CHAMADO))
                 .andExpect(status().is(not403()));
-        verify(chamados).abrir(any());
+        verify(chamados).abrir(any(), any());
     }
 
     @Test
@@ -122,24 +122,23 @@ class AutorizacaoControllerTest {
     @Test
     @WithMockUser(roles = {"ADMIN", "SOLICITANTE"})
     void soTecnicoAssumeEResolve() throws Exception {
-        esperar403(mvc.perform(patch("/chamados/1/assumir").contentType(MediaType.APPLICATION_JSON).content("{\"tecnicoId\":3}")));
+        esperar403(mvc.perform(patch("/chamados/1/assumir")));
         esperar403(mvc.perform(patch("/chamados/1/resolver").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"tecnicoId\":3,\"solucao\":\"Trocado\"}")));
+                .content("{\"solucao\":\"Trocado\"}")));
         verifyNoInteractions(chamados);
     }
 
     @Test
     @WithMockUser(roles = "TECNICO")
     void tecnicoAssume() throws Exception {
-        mvc.perform(patch("/chamados/1/assumir").contentType(MediaType.APPLICATION_JSON).content("{\"tecnicoId\":3}"))
-                .andExpect(status().isOk());
+        mvc.perform(patch("/chamados/1/assumir")).andExpect(status().isOk());
         verify(chamados).assumir(eq(1L), any());
     }
 
     @Test
     @WithMockUser(roles = {"ADMIN", "TECNICO"})
     void soSolicitanteCancela() throws Exception {
-        esperar403(mvc.perform(patch("/chamados/1/cancelar").contentType(MediaType.APPLICATION_JSON).content("{\"solicitanteId\":1}")));
+        esperar403(mvc.perform(patch("/chamados/1/cancelar")));
         verifyNoInteractions(chamados);
     }
 
@@ -147,7 +146,7 @@ class AutorizacaoControllerTest {
     @WithMockUser(roles = "ADMIN")
     void adminNaoInterage() throws Exception {
         esperar403(mvc.perform(post("/chamados/1/interacoes").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"autorId\":5,\"texto\":\"Oi\"}")));
+                .content("{\"texto\":\"Oi\"}")));
         verifyNoInteractions(chamados);
     }
 

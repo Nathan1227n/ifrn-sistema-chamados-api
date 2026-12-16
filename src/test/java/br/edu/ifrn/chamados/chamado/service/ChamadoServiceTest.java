@@ -2,8 +2,7 @@ package br.edu.ifrn.chamados.chamado.service;
 
 import br.edu.ifrn.chamados.categoria.model.Categoria;
 import br.edu.ifrn.chamados.categoria.service.CategoriaService;
-import br.edu.ifrn.chamados.chamado.dto.AssumirRequest;
-import br.edu.ifrn.chamados.chamado.dto.CancelarRequest;
+import br.edu.ifrn.chamados.chamado.dto.ChamadoFiltro;
 import br.edu.ifrn.chamados.chamado.dto.ChamadoRequest;
 import br.edu.ifrn.chamados.chamado.dto.ChamadoResponse;
 import br.edu.ifrn.chamados.chamado.dto.InteracaoRequest;
@@ -35,6 +34,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Spy;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.access.AccessDeniedException;
 import java.time.LocalDateTime;
 import java.util.Optional;
 import static org.assertj.core.api.Assertions.*;
@@ -51,7 +51,10 @@ class ChamadoServiceTest {
     @Spy ChamadoMapper mapper = new ChamadoMapperImpl(interacaoMapper);
     @InjectMocks ChamadoService servico;
     private Usuario solicitante;
+    private Usuario outroSolicitante;
     private Usuario tecnico;
+    private Usuario tecnicoOutroSetor;
+    private Usuario admin;
     private Categoria categoria;
     private Chamado chamado;
 
@@ -61,8 +64,13 @@ class ChamadoServiceTest {
         setor.setId(1L);
         setor.setNome("COTIC");
         setor.setSigla("COTIC");
+        Setor manutencao = new Setor();
+        manutencao.setId(2L);
         solicitante = usuario(1L, TipoUsuario.SOLICITANTE, null);
+        outroSolicitante = usuario(2L, TipoUsuario.SOLICITANTE, null);
         tecnico = usuario(3L, TipoUsuario.TECNICO, setor);
+        tecnicoOutroSetor = usuario(4L, TipoUsuario.TECNICO, manutencao);
+        admin = usuario(5L, TipoUsuario.ADMIN, null);
         categoria = new Categoria();
         categoria.setId(1L);
         categoria.setNome("Redes");
@@ -96,7 +104,7 @@ class ChamadoServiceTest {
         when(categorias.obter(1L)).thenReturn(categoria);
         permitirSalvar();
         LocalDateTime antes = LocalDateTime.now();
-        ChamadoResponse resposta = servico.abrir(new ChamadoRequest("Internet", "Sem conexão", "Sala 1", null, 1L, 1L));
+        ChamadoResponse resposta = servico.abrir(new ChamadoRequest("Internet", "Sem conexão", "Sala 1", null, 1L), solicitante);
         assertThat(resposta.status()).isEqualTo(StatusChamado.ABERTO);
         assertThat(resposta.prioridade()).isEqualTo(Prioridade.MEDIA);
         assertThat(resposta.dataAbertura()).isBetween(antes, LocalDateTime.now());
@@ -113,24 +121,70 @@ class ChamadoServiceTest {
         when(usuarios.obter(1L)).thenReturn(solicitante);
         when(categorias.obter(1L)).thenReturn(categoria);
         permitirSalvar();
-        assertThat(servico.abrir(new ChamadoRequest("Internet", "Sem conexão", "Sala 1", Prioridade.ALTA, 1L, 1L))
+        assertThat(servico.abrir(new ChamadoRequest("Internet", "Sem conexão", "Sala 1", Prioridade.ALTA, 1L), solicitante)
                 .prioridade()).isEqualTo(Prioridade.ALTA);
     }
 
     @Test
     void tecnicoNaoAbreChamado() {
         when(usuarios.obter(3L)).thenReturn(tecnico);
-        assertThatThrownBy(() -> servico.abrir(new ChamadoRequest("A", "B", "C", null, 1L, 3L)))
+        assertThatThrownBy(() -> servico.abrir(new ChamadoRequest("A", "B", "C", null, 1L), tecnico))
                 .isInstanceOf(RegraNegocioException.class);
         verify(chamados, never()).saveAndFlush(any());
     }
+
+    // --- buscar: dono do recurso ---
+
+    @Test
+    void donoAdminETecnicoDoSetorVeemOChamado() {
+        when(chamados.findById(1L)).thenReturn(Optional.of(chamado));
+        for (Usuario usuario : new Usuario[]{solicitante, admin, tecnico}) {
+            assertThat(servico.buscar(1L, usuario).chamado().id()).isEqualTo(1L);
+        }
+    }
+
+    @Test
+    void outroSolicitanteETecnicoDeOutroSetorRecebem403() {
+        when(chamados.findById(1L)).thenReturn(Optional.of(chamado));
+        for (Usuario usuario : new Usuario[]{outroSolicitante, tecnicoOutroSetor}) {
+            assertThatThrownBy(() -> servico.buscar(1L, usuario)).isInstanceOf(AccessDeniedException.class);
+        }
+    }
+
+    // --- listar: filtro forçado pelo perfil ---
+
+    private static ChamadoFiltro filtroAplicado(Usuario usuario, ChamadoFiltro pedido) {
+        return ChamadoService.filtroDoPerfil(pedido, usuario);
+    }
+
+    private static ChamadoFiltro filtro(Long setorId, Long solicitanteId) {
+        return new ChamadoFiltro(null, null, setorId, null, solicitanteId, null, null, null);
+    }
+
+    @Test
+    void solicitanteSoListaOsProprios() {
+        assertThat(filtroAplicado(solicitante, filtro(null, 2L)).solicitanteId()).isEqualTo(1L);
+    }
+
+    @Test
+    void tecnicoSoListaOsDoSetor() {
+        assertThat(filtroAplicado(tecnico, filtro(2L, null)).setorId()).isEqualTo(1L);
+    }
+
+    @Test
+    void adminUsaOsFiltrosInformados() {
+        ChamadoFiltro pedido = filtro(2L, 2L);
+        assertThat(filtroAplicado(admin, pedido)).isEqualTo(pedido);
+    }
+
+    // --- assumir ---
 
     @Test
     void tecnicoDoSetorAssumeChamado() {
         prepararAlteracao();
         permitirSalvar();
         when(usuarios.obter(3L)).thenReturn(tecnico);
-        ChamadoResponse resposta = servico.assumir(1L, new AssumirRequest(3L));
+        ChamadoResponse resposta = servico.assumir(1L, tecnico);
         assertThat(resposta.status()).isEqualTo(StatusChamado.EM_ATENDIMENTO);
         assertThat(resposta.tecnicoId()).isEqualTo(3L);
     }
@@ -138,11 +192,8 @@ class ChamadoServiceTest {
     @Test
     void tecnicoDeOutroSetorNaoAssume() {
         prepararAlteracao();
-        Setor outro = new Setor();
-        outro.setId(2L);
-        tecnico.setSetor(outro);
-        when(usuarios.obter(3L)).thenReturn(tecnico);
-        assertThatThrownBy(() -> servico.assumir(1L, new AssumirRequest(3L)))
+        when(usuarios.obter(4L)).thenReturn(tecnicoOutroSetor);
+        assertThatThrownBy(() -> servico.assumir(1L, tecnicoOutroSetor))
                 .isInstanceOf(RegraNegocioException.class).hasMessageContaining("setor");
     }
 
@@ -150,8 +201,7 @@ class ChamadoServiceTest {
     void solicitanteNaoAssume() {
         prepararAlteracao();
         when(usuarios.obter(1L)).thenReturn(solicitante);
-        assertThatThrownBy(() -> servico.assumir(1L, new AssumirRequest(1L)))
-                .isInstanceOf(RegraNegocioException.class);
+        assertThatThrownBy(() -> servico.assumir(1L, solicitante)).isInstanceOf(RegraNegocioException.class);
     }
 
     @ParameterizedTest
@@ -159,9 +209,12 @@ class ChamadoServiceTest {
     void naoAssumeChamadoForaDoStatusAberto(StatusChamado status) {
         prepararAlteracao();
         chamado.setStatus(status);
-        assertThatThrownBy(() -> servico.assumir(1L, new AssumirRequest(3L)))
-                .isInstanceOf(RegraNegocioException.class);
+        when(usuarios.obter(3L)).thenReturn(tecnico);
+        assertThatThrownBy(() -> servico.assumir(1L, tecnico)).isInstanceOf(RegraNegocioException.class)
+                .hasMessageContaining("status");
     }
+
+    // --- resolver ---
 
     @Test
     void tecnicoAtribuidoResolveComSolucao() {
@@ -169,7 +222,7 @@ class ChamadoServiceTest {
         permitirSalvar();
         chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
         chamado.setTecnico(tecnico);
-        ChamadoResponse resposta = servico.resolver(1L, new ResolverRequest(3L, " Conexão reparada "));
+        ChamadoResponse resposta = servico.resolver(1L, new ResolverRequest(" Conexão reparada "), tecnico);
         assertThat(resposta.status()).isEqualTo(StatusChamado.RESOLVIDO);
         assertThat(resposta.solucao()).isEqualTo("Conexão reparada");
         assertThat(resposta.dataFechamento()).isNotNull();
@@ -182,42 +235,53 @@ class ChamadoServiceTest {
         prepararAlteracao();
         chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
         chamado.setTecnico(tecnico);
-        assertThatThrownBy(() -> servico.resolver(1L, new ResolverRequest(3L, solucao)))
+        assertThatThrownBy(() -> servico.resolver(1L, new ResolverRequest(solucao), tecnico))
                 .isInstanceOf(RegraNegocioException.class);
     }
 
     @Test
-    void tecnicoDiferenteNaoResolve() {
+    void quemNaoEhOTecnicoAtribuidoRecebe403AoResolver() {
         prepararAlteracao();
         chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
         chamado.setTecnico(tecnico);
-        assertThatThrownBy(() -> servico.resolver(1L, new ResolverRequest(4L, "Reparado")))
-                .isInstanceOf(RegraNegocioException.class);
+        Usuario colega = usuario(6L, TipoUsuario.TECNICO, tecnico.getSetor());
+        assertThatThrownBy(() -> servico.resolver(1L, new ResolverRequest("Reparado"), colega))
+                .isInstanceOf(AccessDeniedException.class);
+        verify(chamados, never()).saveAndFlush(any());
     }
 
     @ParameterizedTest
-    @EnumSource(value = StatusChamado.class, names = {"ABERTO", "RESOLVIDO", "CANCELADO"})
+    @EnumSource(value = StatusChamado.class, names = {"RESOLVIDO", "CANCELADO"})
     void naoResolveForaDeAtendimento(StatusChamado status) {
         prepararAlteracao();
         chamado.setStatus(status);
-        assertThatThrownBy(() -> servico.resolver(1L, new ResolverRequest(3L, "Reparado")))
+        chamado.setTecnico(tecnico);
+        assertThatThrownBy(() -> servico.resolver(1L, new ResolverRequest("Reparado"), tecnico))
                 .isInstanceOf(RegraNegocioException.class);
     }
+
+    // --- cancelar ---
 
     @Test
     void solicitanteCancelaAberto() {
         prepararAlteracao();
         permitirSalvar();
-        ChamadoResponse resposta = servico.cancelar(1L, new CancelarRequest(1L));
+        ChamadoResponse resposta = servico.cancelar(1L, solicitante);
         assertThat(resposta.status()).isEqualTo(StatusChamado.CANCELADO);
         assertThat(resposta.dataFechamento()).isNotNull();
     }
 
     @Test
-    void outroUsuarioNaoCancela() {
+    void outroSolicitanteRecebe403AoCancelar() {
         prepararAlteracao();
-        assertThatThrownBy(() -> servico.cancelar(1L, new CancelarRequest(2L)))
-                .isInstanceOf(RegraNegocioException.class);
+        assertThatThrownBy(() -> servico.cancelar(1L, outroSolicitante)).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void naoDonoRecebe403MesmoComChamadoForaDoStatusAberto() {
+        prepararAlteracao();
+        chamado.setStatus(StatusChamado.RESOLVIDO);
+        assertThatThrownBy(() -> servico.cancelar(1L, outroSolicitante)).isInstanceOf(AccessDeniedException.class);
     }
 
     @ParameterizedTest
@@ -225,32 +289,34 @@ class ChamadoServiceTest {
     void naoCancelaForaDoStatusAberto(StatusChamado status) {
         prepararAlteracao();
         chamado.setStatus(status);
-        assertThatThrownBy(() -> servico.cancelar(1L, new CancelarRequest(1L)))
-                .isInstanceOf(RegraNegocioException.class);
+        assertThatThrownBy(() -> servico.cancelar(1L, solicitante)).isInstanceOf(RegraNegocioException.class);
     }
+
+    // --- interagir ---
 
     @ParameterizedTest
     @EnumSource(value = StatusChamado.class, names = {"RESOLVIDO", "CANCELADO"})
     void finalizadoNaoAceitaInteracoes(StatusChamado status) {
         prepararAlteracao();
         chamado.setStatus(status);
-        assertThatThrownBy(() -> servico.interagir(1L, new InteracaoRequest(1L, "Texto")))
+        assertThatThrownBy(() -> servico.interagir(1L, new InteracaoRequest("Texto"), solicitante))
                 .isInstanceOf(RegraNegocioException.class);
         verifyNoInteractions(interacoes);
     }
 
     @Test
-    void usuarioSemVinculoNaoInterage() {
+    void usuarioSemVinculoRecebe403AoInteragir() {
         prepararAlteracao();
-        assertThatThrownBy(() -> servico.interagir(1L, new InteracaoRequest(2L, "Texto")))
-                .isInstanceOf(RegraNegocioException.class);
+        assertThatThrownBy(() -> servico.interagir(1L, new InteracaoRequest("Texto"), outroSolicitante))
+                .isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(interacoes);
     }
 
     @Test
-    void tecnicoAindaNaoAtribuidoNaoInterage() {
+    void tecnicoAindaNaoAtribuidoRecebe403AoInteragir() {
         prepararAlteracao();
-        assertThatThrownBy(() -> servico.interagir(1L, new InteracaoRequest(3L, "Texto")))
-                .isInstanceOf(RegraNegocioException.class);
+        assertThatThrownBy(() -> servico.interagir(1L, new InteracaoRequest("Texto"), tecnico))
+                .isInstanceOf(AccessDeniedException.class);
     }
 
     @ParameterizedTest
@@ -259,9 +325,10 @@ class ChamadoServiceTest {
         prepararAlteracao();
         chamado.setTecnico(tecnico);
         chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
-        when(usuarios.obter(autorId)).thenReturn(autorId == 1L ? solicitante : tecnico);
+        Usuario autor = autorId == 1L ? solicitante : tecnico;
+        when(usuarios.obter(autorId)).thenReturn(autor);
         when(interacoes.saveAndFlush(any())).thenAnswer(invocacao -> invocacao.getArgument(0));
-        InteracaoResponse resposta = servico.interagir(1L, new InteracaoRequest(autorId, "Texto"));
+        InteracaoResponse resposta = servico.interagir(1L, new InteracaoRequest("Texto"), autor);
         assertThat(resposta.autorId()).isEqualTo(autorId);
         assertThat(resposta.dataHora()).isNotNull();
     }
@@ -269,7 +336,7 @@ class ChamadoServiceTest {
     @Test
     void chamadoInexistenteRetornaExcecaoPropria() {
         when(chamados.buscarParaAtualizar(9L)).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> servico.cancelar(9L, new CancelarRequest(1L)))
+        assertThatThrownBy(() -> servico.cancelar(9L, solicitante))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 }

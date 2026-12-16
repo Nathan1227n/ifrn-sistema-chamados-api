@@ -1,12 +1,13 @@
 package br.edu.ifrn.chamados;
 
-import br.edu.ifrn.chamados.chamado.dto.AssumirRequest;
 import br.edu.ifrn.chamados.chamado.dto.ChamadoRequest;
 import br.edu.ifrn.chamados.chamado.model.Chamado;
 import br.edu.ifrn.chamados.chamado.model.Prioridade;
 import br.edu.ifrn.chamados.chamado.model.StatusChamado;
 import br.edu.ifrn.chamados.chamado.repository.ChamadoRepository;
 import br.edu.ifrn.chamados.chamado.service.ChamadoService;
+import br.edu.ifrn.chamados.usuario.model.Usuario;
+import br.edu.ifrn.chamados.usuario.repository.UsuarioRepository;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,17 +20,24 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import static org.assertj.core.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("integracao")
-/** Foco em persistência: o usuário fictício tem os três perfis; as regras de acesso ficam em AutorizacaoIT. */
+/**
+ * Foco em persistência; as regras de acesso ficam em AutorizacaoIT e ChamadosUsuarioAutenticadoIT. Rotas de
+ * cadastro usam um usuário fictício com os três perfis; as de chamados usam usuários reais do seed
+ * ({@link #como(Long)}), porque o service recebe o usuário logado. Ids do seed: 1 e 2 solicitantes,
+ * 3 técnico da COTIC, 4 técnica da Manutenção, 5 admin.
+ */
 @Transactional
 @WithMockUser(roles = {"ADMIN", "SOLICITANTE", "TECNICO"})
 class ApiPersistenciaIT {
@@ -39,10 +47,20 @@ class ApiPersistenciaIT {
     @Autowired jakarta.persistence.EntityManager entidadeManager;
     @Autowired Flyway flyway;
     @Autowired JdbcTemplate jdbc;
+    @Autowired UsuarioRepository usuarios;
+
+    private Usuario usuario(Long id) {
+        return usuarios.findById(id).orElseThrow();
+    }
+
+    /** Executa a requisição autenticado como o usuário do seed com esse id. */
+    private RequestPostProcessor como(Long id) {
+        return user(usuario(id));
+    }
 
     private Long abrir(Long solicitante, Long categoria, Prioridade prioridade) {
         return servico.abrir(new ChamadoRequest("Projetor não funciona", "Não liga", "Sala 12",
-                prioridade, categoria, solicitante)).id();
+                prioridade, categoria), usuario(solicitante)).id();
     }
 
     @Test
@@ -70,38 +88,39 @@ class ApiPersistenciaIT {
     @Test
     void fluxoCompletoComHistoricoCronologico() throws Exception {
         Long id = abrir(1L, 2L, null);
-        mvc.perform(patch("/chamados/{id}/assumir", id).contentType(MediaType.APPLICATION_JSON).content("{\"tecnicoId\":3}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("EM_ATENDIMENTO"));
-        mvc.perform(post("/chamados/{id}/interacoes", id).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"autorId\":1,\"texto\":\"Ainda não liga\"}"))
+        mvc.perform(patch("/chamados/{id}/assumir", id).with(como(3L)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("EM_ATENDIMENTO"))
+                .andExpect(jsonPath("$.tecnicoId").value(3));
+        mvc.perform(post("/chamados/{id}/interacoes", id).with(como(1L)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"texto\":\"Ainda não liga\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.autorId").value(1));
-        mvc.perform(post("/chamados/{id}/interacoes", id).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"autorId\":3,\"texto\":\"Iniciando reparo\"}"))
+        mvc.perform(post("/chamados/{id}/interacoes", id).with(como(3L)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"texto\":\"Iniciando reparo\"}"))
                 .andExpect(status().isCreated());
-        mvc.perform(patch("/chamados/{id}/resolver", id).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"tecnicoId\":3,\"solucao\":\"Fonte substituída\"}"))
+        mvc.perform(patch("/chamados/{id}/resolver", id).with(como(3L)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"solucao\":\"Fonte substituída\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RESOLVIDO"))
                 .andExpect(jsonPath("$.dataFechamento").exists());
         entidadeManager.clear();
-        mvc.perform(get("/chamados/{id}", id)).andExpect(status().isOk())
+        mvc.perform(get("/chamados/{id}", id).with(como(1L))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.chamado.solucao").value("Fonte substituída"))
                 .andExpect(jsonPath("$.interacoes.length()").value(2))
                 .andExpect(jsonPath("$.interacoes[0].texto").value("Ainda não liga"))
                 .andExpect(jsonPath("$.interacoes[1].autorId").value(3))
                 .andExpect(jsonPath("$.interacoes[0].dataHora").exists());
-        mvc.perform(post("/chamados/{id}/interacoes", id).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"autorId\":1,\"texto\":\"Novo texto\"}"))
+        mvc.perform(post("/chamados/{id}/interacoes", id).with(como(1L)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"texto\":\"Novo texto\"}"))
                 .andExpect(status().isConflict());
     }
 
     @Test
     void aberturaRetorna201ELocation() throws Exception {
-        mvc.perform(post("/chamados").contentType(MediaType.APPLICATION_JSON).content("""
-                {"titulo":"Projetor", "descricao":"Não liga", "local":"Sala 12", "categoriaId":2, "solicitanteId":1}
+        mvc.perform(post("/chamados").with(como(1L)).contentType(MediaType.APPLICATION_JSON).content("""
+                {"titulo":"Projetor", "descricao":"Não liga", "local":"Sala 12", "categoriaId":2}
                 """))
                 .andExpect(status().isCreated()).andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.status").value("ABERTO")).andExpect(jsonPath("$.prioridade").value("MEDIA"))
-                .andExpect(jsonPath("$.tecnicoId").isEmpty())
+                .andExpect(jsonPath("$.tecnicoId").isEmpty()).andExpect(jsonPath("$.solicitanteId").value(1))
                 .andExpect(jsonPath("$.categoriaNome").isNotEmpty());
     }
 
@@ -110,11 +129,11 @@ class ApiPersistenciaIT {
         Long primeiro = abrir(1L, 1L, Prioridade.ALTA);
         Long segundo = abrir(1L, 1L, Prioridade.ALTA);
         abrir(2L, 3L, Prioridade.BAIXA);
-        mvc.perform(get("/chamados?status=ABERTO&setorId=1&prioridade=ALTA&categoriaId=1&solicitanteId=1&page=0&size=1&sort=id,desc"))
+        mvc.perform(get("/chamados?status=ABERTO&setorId=1&prioridade=ALTA&categoriaId=1&solicitanteId=1&page=0&size=1&sort=id,desc").with(como(5L)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.itens[0].id").value(segundo))
                 .andExpect(jsonPath("$.numeroPagina").value(0)).andExpect(jsonPath("$.tamanhoPagina").value(1))
                 .andExpect(jsonPath("$.totalElementos").value(2)).andExpect(jsonPath("$.totalPaginas").value(2));
-        mvc.perform(get("/chamados?status=ABERTO&setorId=1&prioridade=ALTA&page=1&size=1&sort=id,desc"))
+        mvc.perform(get("/chamados?status=ABERTO&setorId=1&prioridade=ALTA&page=1&size=1&sort=id,desc").with(como(5L)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.itens[0].id").value(primeiro));
     }
 
@@ -122,8 +141,8 @@ class ApiPersistenciaIT {
     void filtroPorTecnicoEPorUsuario() throws Exception {
         Long id = abrir(1L, 1L, Prioridade.ALTA);
         abrir(2L, 1L, null);
-        servico.assumir(id, new AssumirRequest(3L));
-        mvc.perform(get("/chamados?tecnicoId=3&status=EM_ATENDIMENTO"))
+        servico.assumir(id, usuario(3L));
+        mvc.perform(get("/chamados?tecnicoId=3&status=EM_ATENDIMENTO").with(como(5L)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(1));
         mvc.perform(get("/usuarios/1/chamados?status=EM_ATENDIMENTO"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.itens[0].id").value(id))
@@ -144,7 +163,7 @@ class ApiPersistenciaIT {
         Chamado outro = chamados.findById(outroId).orElseThrow();
         outro.setDataAbertura(LocalDateTime.of(2026, 10, 31, 0, 0));
         chamados.saveAndFlush(outro);
-        mvc.perform(get("/chamados?dataInicio=2026-10-30&dataFim=2026-10-30"))
+        mvc.perform(get("/chamados?dataInicio=2026-10-30&dataFim=2026-10-30").with(como(5L)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(1))
                 .andExpect(jsonPath("$.itens[0].id").value(id));
     }
@@ -153,7 +172,7 @@ class ApiPersistenciaIT {
     void rejeitaDatasInvalidasEOrdenacaoDesconhecida() throws Exception {
         for (String consulta : new String[]{"dataInicio=30-10-2026", "dataFim=2026-02-30",
                 "dataInicio=2026-10-31&dataFim=2026-10-30", "sort=inexistente", "categoriaId=-1"}) {
-            mvc.perform(get("/chamados?" + consulta)).andExpect(status().isBadRequest());
+            mvc.perform(get("/chamados?" + consulta).with(como(5L))).andExpect(status().isBadRequest());
         }
     }
 
@@ -244,26 +263,19 @@ class ApiPersistenciaIT {
     @Test
     void cancelamentoEPreservacaoDeFinalizados() throws Exception {
         Long id = abrir(1L, 2L, null);
-        mvc.perform(patch("/chamados/{id}/cancelar", id).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"solicitanteId\":2}"))
-                .andExpect(status().isConflict());
-        mvc.perform(patch("/chamados/{id}/cancelar", id).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"solicitanteId\":1}"))
+        mvc.perform(patch("/chamados/{id}/cancelar", id).with(como(2L))).andExpect(status().isForbidden());
+        mvc.perform(patch("/chamados/{id}/cancelar", id).with(como(1L)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELADO"));
-        mvc.perform(patch("/chamados/{id}/assumir", id).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"tecnicoId\":3}"))
-                .andExpect(status().isConflict());
-        mvc.perform(patch("/chamados/{id}/cancelar", id).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"solicitanteId\":1}"))
-                .andExpect(status().isConflict());
+        mvc.perform(patch("/chamados/{id}/assumir", id).with(como(3L))).andExpect(status().isConflict());
+        mvc.perform(patch("/chamados/{id}/cancelar", id).with(como(1L))).andExpect(status().isConflict());
     }
 
     @Test
     void solucaoEmBrancoViolaRegraDeNegocio() throws Exception {
         Long id = abrir(1L, 2L, null);
-        servico.assumir(id, new AssumirRequest(3L));
-        mvc.perform(patch("/chamados/{id}/resolver", id).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"tecnicoId\":3,\"solucao\":\"   \"}"))
+        servico.assumir(id, usuario(3L));
+        mvc.perform(patch("/chamados/{id}/resolver", id).with(como(3L)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"solucao\":\"   \"}"))
                 .andExpect(status().isConflict());
         assertThat(chamados.findById(id).orElseThrow().getStatus()).isEqualTo(StatusChamado.EM_ATENDIMENTO);
     }

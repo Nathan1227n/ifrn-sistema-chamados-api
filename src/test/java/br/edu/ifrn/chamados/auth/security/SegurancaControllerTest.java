@@ -86,7 +86,7 @@ class SegurancaControllerTest {
     @Test
     @WithMockUser
     void accessDeniedDoServiceRetorna403EmJsonEnaoQuinhentos() throws Exception {
-        when(servico.buscar(1L)).thenThrow(new AccessDeniedException("negado"));
+        when(servico.buscar(eq(1L), any())).thenThrow(new AccessDeniedException("negado"));
         mvc.perform(get("/chamados/1")).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403)).andExpect(jsonPath("$.caminho").value("/chamados/1"));
     }
