@@ -1,6 +1,6 @@
 package br.edu.ifrn.chamados.categoria.service;
 
-import br.edu.ifrn.chamados.categoria.dto.CategoriaEntrada;
+import br.edu.ifrn.chamados.categoria.dto.CategoriaRequest;
 import br.edu.ifrn.chamados.categoria.model.Categoria;
 import br.edu.ifrn.chamados.categoria.repository.CategoriaRepository;
 import br.edu.ifrn.chamados.chamado.repository.ChamadoRepository;
@@ -48,7 +48,7 @@ class CategoriaServiceTest {
         categoria.setSetor(setor);
         when(categorias.findById(1L)).thenReturn(Optional.of(categoria));
         when(chamados.existsByCategoriaId(1L)).thenReturn(true);
-        assertThatThrownBy(() -> categoriaService.atualizar(1L, new CategoriaEntrada("Redes", null, 2L)))
+        assertThatThrownBy(() -> categoriaService.atualizar(1L, new CategoriaRequest("Redes", null, 2L)))
                 .isInstanceOf(RegraNegocioException.class);
     }
 }

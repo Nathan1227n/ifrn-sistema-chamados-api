@@ -1,11 +1,11 @@
 package br.edu.ifrn.chamados.usuario.controller;
 
-import br.edu.ifrn.chamados.chamado.dto.ChamadoResumo;
+import br.edu.ifrn.chamados.chamado.dto.ChamadoResponse;
 import br.edu.ifrn.chamados.chamado.model.StatusChamado;
 import br.edu.ifrn.chamados.chamado.service.ChamadoService;
 import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
-import br.edu.ifrn.chamados.usuario.dto.UsuarioEntrada;
-import br.edu.ifrn.chamados.usuario.dto.UsuarioResposta;
+import br.edu.ifrn.chamados.usuario.dto.UsuarioRequest;
+import br.edu.ifrn.chamados.usuario.dto.UsuarioResponse;
 import br.edu.ifrn.chamados.usuario.model.TipoUsuario;
 import br.edu.ifrn.chamados.usuario.service.UsuarioService;
 import jakarta.validation.Valid;
@@ -31,28 +31,28 @@ public class UsuarioController {
     private final ChamadoService chamados;
 
     @PostMapping
-    public ResponseEntity<UsuarioResposta> criar(@RequestBody @Valid UsuarioEntrada entrada) {
-        UsuarioResposta resposta = usuarios.criar(entrada);
+    public ResponseEntity<UsuarioResponse> criar(@RequestBody @Valid UsuarioRequest entrada) {
+        UsuarioResponse resposta = usuarios.criar(entrada);
         return ResponseEntity.created(URI.create("/usuarios/" + resposta.id())).body(resposta);
     }
 
     @GetMapping
-    public PaginaResposta<UsuarioResposta> listar(@RequestParam(required = false) String nome, @RequestParam(required = false) TipoUsuario tipo, @RequestParam(required = false) @Positive Long setorId, Pageable pagina) {
+    public PaginaResposta<UsuarioResponse> listar(@RequestParam(required = false) String nome, @RequestParam(required = false) TipoUsuario tipo, @RequestParam(required = false) @Positive Long setorId, Pageable pagina) {
         return usuarios.listar(nome, tipo, setorId, pagina);
     }
 
     @GetMapping("/{id}")
-    public UsuarioResposta buscar(@PathVariable @Positive Long id) {
+    public UsuarioResponse buscar(@PathVariable @Positive Long id) {
         return usuarios.buscar(id);
     }
 
     @PutMapping("/{id}")
-    public UsuarioResposta atualizar(@PathVariable @Positive Long id, @RequestBody @Valid UsuarioEntrada entrada) {
+    public UsuarioResponse atualizar(@PathVariable @Positive Long id, @RequestBody @Valid UsuarioRequest entrada) {
         return usuarios.atualizar(id, entrada);
     }
 
     @GetMapping("/{id}/chamados")
-    public PaginaResposta<ChamadoResumo> listarChamados(@PathVariable @Positive Long id,
+    public PaginaResposta<ChamadoResponse> listarChamados(@PathVariable @Positive Long id,
             @RequestParam(required = false) StatusChamado status, Pageable pagina) {
         return chamados.listarPorUsuario(id, status, pagina);
     }

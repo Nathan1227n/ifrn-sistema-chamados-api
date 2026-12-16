@@ -1,15 +1,15 @@
 package br.edu.ifrn.chamados.chamado.service;
 
 import br.edu.ifrn.chamados.categoria.service.CategoriaService;
-import br.edu.ifrn.chamados.chamado.dto.AssumirEntrada;
-import br.edu.ifrn.chamados.chamado.dto.CancelarEntrada;
-import br.edu.ifrn.chamados.chamado.dto.ChamadoDetalhe;
-import br.edu.ifrn.chamados.chamado.dto.ChamadoEntrada;
+import br.edu.ifrn.chamados.chamado.dto.AssumirRequest;
+import br.edu.ifrn.chamados.chamado.dto.CancelarRequest;
+import br.edu.ifrn.chamados.chamado.dto.ChamadoDetalheResponse;
 import br.edu.ifrn.chamados.chamado.dto.ChamadoFiltro;
-import br.edu.ifrn.chamados.chamado.dto.ChamadoResumo;
-import br.edu.ifrn.chamados.chamado.dto.InteracaoEntrada;
-import br.edu.ifrn.chamados.chamado.dto.InteracaoResposta;
-import br.edu.ifrn.chamados.chamado.dto.ResolverEntrada;
+import br.edu.ifrn.chamados.chamado.dto.ChamadoRequest;
+import br.edu.ifrn.chamados.chamado.dto.ChamadoResponse;
+import br.edu.ifrn.chamados.chamado.dto.InteracaoRequest;
+import br.edu.ifrn.chamados.chamado.dto.InteracaoResponse;
+import br.edu.ifrn.chamados.chamado.dto.ResolverRequest;
 import br.edu.ifrn.chamados.chamado.model.Chamado;
 import br.edu.ifrn.chamados.chamado.model.Interacao;
 import br.edu.ifrn.chamados.chamado.model.Prioridade;
@@ -49,20 +49,20 @@ public class ChamadoService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Chamado não encontrado"));
     }
 
-    public ChamadoDetalhe buscar(Long id) {
-        return ChamadoDetalhe.de(obter(id));
+    public ChamadoDetalheResponse buscar(Long id) {
+        return ChamadoDetalheResponse.de(obter(id));
     }
 
-    public PaginaResposta<ChamadoResumo> listar(ChamadoFiltro filtro, Pageable pagina) {
+    public PaginaResposta<ChamadoResponse> listar(ChamadoFiltro filtro, Pageable pagina) {
         return PaginaResposta.de(chamados.findAll(ChamadoSpecification.filtrar(filtro), paginaValida(pagina))
-                .map(ChamadoResumo::de));
+                .map(ChamadoResponse::de));
     }
 
-    public PaginaResposta<ChamadoResumo> listarPorUsuario(Long usuarioId, StatusChamado status, Pageable pagina) {
+    public PaginaResposta<ChamadoResponse> listarPorUsuario(Long usuarioId, StatusChamado status, Pageable pagina) {
         Usuario usuario = usuarios.obter(usuarioId);
         String vinculo = usuario.getTipo() == TipoUsuario.SOLICITANTE ? "solicitante.id" : "tecnico.id";
         return PaginaResposta.de(chamados.findAll(Filtros.<Chamado>igual(vinculo, usuarioId)
-                .and(Filtros.igual("status", status)), paginaValida(pagina)).map(ChamadoResumo::de));
+                .and(Filtros.igual("status", status)), paginaValida(pagina)).map(ChamadoResponse::de));
     }
 
     private Pageable paginaValida(Pageable pagina) {
@@ -71,7 +71,7 @@ public class ChamadoService {
     }
 
     @Transactional
-    public ChamadoResumo abrir(ChamadoEntrada entrada) {
+    public ChamadoResponse abrir(ChamadoRequest entrada) {
         Usuario solicitante = usuarios.obter(entrada.solicitanteId());
         if (solicitante.getTipo() != TipoUsuario.SOLICITANTE) {
             throw new RegraNegocioException("Somente solicitantes podem abrir chamados");
@@ -85,11 +85,11 @@ public class ChamadoService {
         chamado.setDataAbertura(LocalDateTime.now());
         chamado.setSolicitante(solicitante);
         chamado.setCategoria(categorias.obter(entrada.categoriaId()));
-        return ChamadoResumo.de(chamados.saveAndFlush(chamado));
+        return ChamadoResponse.de(chamados.saveAndFlush(chamado));
     }
 
     @Transactional
-    public ChamadoResumo assumir(Long id, AssumirEntrada entrada) {
+    public ChamadoResponse assumir(Long id, AssumirRequest entrada) {
         Chamado chamado = obterParaAtualizar(id);
         exigirStatus(chamado, StatusChamado.ABERTO);
         Usuario tecnico = usuarios.obter(entrada.tecnicoId());
@@ -102,11 +102,11 @@ public class ChamadoService {
         }
         chamado.setTecnico(tecnico);
         chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
-        return ChamadoResumo.de(chamados.saveAndFlush(chamado));
+        return ChamadoResponse.de(chamados.saveAndFlush(chamado));
     }
 
     @Transactional
-    public ChamadoResumo resolver(Long id, ResolverEntrada entrada) {
+    public ChamadoResponse resolver(Long id, ResolverRequest entrada) {
         Chamado chamado = obterParaAtualizar(id);
         exigirStatus(chamado, StatusChamado.EM_ATENDIMENTO);
         if (chamado.getTecnico() == null || !chamado.getTecnico().getId().equals(entrada.tecnicoId())) {
@@ -118,11 +118,11 @@ public class ChamadoService {
         chamado.setSolucao(entrada.solucao().trim());
         chamado.setStatus(StatusChamado.RESOLVIDO);
         chamado.setDataFechamento(LocalDateTime.now());
-        return ChamadoResumo.de(chamados.saveAndFlush(chamado));
+        return ChamadoResponse.de(chamados.saveAndFlush(chamado));
     }
 
     @Transactional
-    public ChamadoResumo cancelar(Long id, CancelarEntrada entrada) {
+    public ChamadoResponse cancelar(Long id, CancelarRequest entrada) {
         Chamado chamado = obterParaAtualizar(id);
         exigirStatus(chamado, StatusChamado.ABERTO);
         if (!chamado.getSolicitante().getId().equals(entrada.solicitanteId())) {
@@ -130,11 +130,11 @@ public class ChamadoService {
         }
         chamado.setStatus(StatusChamado.CANCELADO);
         chamado.setDataFechamento(LocalDateTime.now());
-        return ChamadoResumo.de(chamados.saveAndFlush(chamado));
+        return ChamadoResponse.de(chamados.saveAndFlush(chamado));
     }
 
     @Transactional
-    public InteracaoResposta interagir(Long id, InteracaoEntrada entrada) {
+    public InteracaoResponse interagir(Long id, InteracaoRequest entrada) {
         Chamado chamado = obterParaAtualizar(id);
         if (chamado.getStatus() == StatusChamado.RESOLVIDO || chamado.getStatus() == StatusChamado.CANCELADO) {
             throw new RegraNegocioException("Chamado finalizado não aceita interações");
@@ -151,7 +151,7 @@ public class ChamadoService {
         interacao.setAutor(usuarios.obter(entrada.autorId()));
         Interacao salva = interacoes.saveAndFlush(interacao);
         chamado.getInteracoes().add(salva);
-        return InteracaoResposta.de(salva);
+        return InteracaoResponse.de(salva);
     }
 
     private void exigirStatus(Chamado chamado, StatusChamado esperado) {

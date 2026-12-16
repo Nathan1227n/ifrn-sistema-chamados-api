@@ -2,13 +2,13 @@ package br.edu.ifrn.chamados.chamado.service;
 
 import br.edu.ifrn.chamados.categoria.model.Categoria;
 import br.edu.ifrn.chamados.categoria.service.CategoriaService;
-import br.edu.ifrn.chamados.chamado.dto.AssumirEntrada;
-import br.edu.ifrn.chamados.chamado.dto.CancelarEntrada;
-import br.edu.ifrn.chamados.chamado.dto.ChamadoEntrada;
-import br.edu.ifrn.chamados.chamado.dto.ChamadoResumo;
-import br.edu.ifrn.chamados.chamado.dto.InteracaoEntrada;
-import br.edu.ifrn.chamados.chamado.dto.InteracaoResposta;
-import br.edu.ifrn.chamados.chamado.dto.ResolverEntrada;
+import br.edu.ifrn.chamados.chamado.dto.AssumirRequest;
+import br.edu.ifrn.chamados.chamado.dto.CancelarRequest;
+import br.edu.ifrn.chamados.chamado.dto.ChamadoRequest;
+import br.edu.ifrn.chamados.chamado.dto.ChamadoResponse;
+import br.edu.ifrn.chamados.chamado.dto.InteracaoRequest;
+import br.edu.ifrn.chamados.chamado.dto.InteracaoResponse;
+import br.edu.ifrn.chamados.chamado.dto.ResolverRequest;
 import br.edu.ifrn.chamados.chamado.model.Chamado;
 import br.edu.ifrn.chamados.chamado.model.Prioridade;
 import br.edu.ifrn.chamados.chamado.model.StatusChamado;
@@ -89,11 +89,15 @@ class ChamadoServiceTest {
         when(categorias.obter(1L)).thenReturn(categoria);
         permitirSalvar();
         LocalDateTime antes = LocalDateTime.now();
-        ChamadoResumo resposta = servico.abrir(new ChamadoEntrada("Internet", "Sem conexão", "Sala 1", null, 1L, 1L));
+        ChamadoResponse resposta = servico.abrir(new ChamadoRequest("Internet", "Sem conexão", "Sala 1", null, 1L, 1L));
         assertThat(resposta.status()).isEqualTo(StatusChamado.ABERTO);
         assertThat(resposta.prioridade()).isEqualTo(Prioridade.MEDIA);
         assertThat(resposta.dataAbertura()).isBetween(antes, LocalDateTime.now());
-        assertThat(resposta.tecnico()).isNull();
+        assertThat(resposta.tecnicoId()).isNull();
+        assertThat(resposta.tecnicoNome()).isNull();
+        assertThat(resposta.categoriaNome()).isEqualTo("Redes");
+        assertThat(resposta.setorNome()).isEqualTo("COTIC");
+        assertThat(resposta.solicitanteId()).isEqualTo(1L);
         assertThat(resposta.dataFechamento()).isNull();
     }
 
@@ -102,14 +106,14 @@ class ChamadoServiceTest {
         when(usuarios.obter(1L)).thenReturn(solicitante);
         when(categorias.obter(1L)).thenReturn(categoria);
         permitirSalvar();
-        assertThat(servico.abrir(new ChamadoEntrada("Internet", "Sem conexão", "Sala 1", Prioridade.ALTA, 1L, 1L))
+        assertThat(servico.abrir(new ChamadoRequest("Internet", "Sem conexão", "Sala 1", Prioridade.ALTA, 1L, 1L))
                 .prioridade()).isEqualTo(Prioridade.ALTA);
     }
 
     @Test
     void tecnicoNaoAbreChamado() {
         when(usuarios.obter(3L)).thenReturn(tecnico);
-        assertThatThrownBy(() -> servico.abrir(new ChamadoEntrada("A", "B", "C", null, 1L, 3L)))
+        assertThatThrownBy(() -> servico.abrir(new ChamadoRequest("A", "B", "C", null, 1L, 3L)))
                 .isInstanceOf(RegraNegocioException.class);
         verify(chamados, never()).saveAndFlush(any());
     }
@@ -119,9 +123,9 @@ class ChamadoServiceTest {
         prepararAlteracao();
         permitirSalvar();
         when(usuarios.obter(3L)).thenReturn(tecnico);
-        ChamadoResumo resposta = servico.assumir(1L, new AssumirEntrada(3L));
+        ChamadoResponse resposta = servico.assumir(1L, new AssumirRequest(3L));
         assertThat(resposta.status()).isEqualTo(StatusChamado.EM_ATENDIMENTO);
-        assertThat(resposta.tecnico().id()).isEqualTo(3L);
+        assertThat(resposta.tecnicoId()).isEqualTo(3L);
     }
 
     @Test
@@ -131,7 +135,7 @@ class ChamadoServiceTest {
         outro.setId(2L);
         tecnico.setSetor(outro);
         when(usuarios.obter(3L)).thenReturn(tecnico);
-        assertThatThrownBy(() -> servico.assumir(1L, new AssumirEntrada(3L)))
+        assertThatThrownBy(() -> servico.assumir(1L, new AssumirRequest(3L)))
                 .isInstanceOf(RegraNegocioException.class).hasMessageContaining("setor");
     }
 
@@ -139,7 +143,7 @@ class ChamadoServiceTest {
     void solicitanteNaoAssume() {
         prepararAlteracao();
         when(usuarios.obter(1L)).thenReturn(solicitante);
-        assertThatThrownBy(() -> servico.assumir(1L, new AssumirEntrada(1L)))
+        assertThatThrownBy(() -> servico.assumir(1L, new AssumirRequest(1L)))
                 .isInstanceOf(RegraNegocioException.class);
     }
 
@@ -148,7 +152,7 @@ class ChamadoServiceTest {
     void naoAssumeChamadoForaDoStatusAberto(StatusChamado status) {
         prepararAlteracao();
         chamado.setStatus(status);
-        assertThatThrownBy(() -> servico.assumir(1L, new AssumirEntrada(3L)))
+        assertThatThrownBy(() -> servico.assumir(1L, new AssumirRequest(3L)))
                 .isInstanceOf(RegraNegocioException.class);
     }
 
@@ -158,7 +162,7 @@ class ChamadoServiceTest {
         permitirSalvar();
         chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
         chamado.setTecnico(tecnico);
-        ChamadoResumo resposta = servico.resolver(1L, new ResolverEntrada(3L, " Conexão reparada "));
+        ChamadoResponse resposta = servico.resolver(1L, new ResolverRequest(3L, " Conexão reparada "));
         assertThat(resposta.status()).isEqualTo(StatusChamado.RESOLVIDO);
         assertThat(resposta.solucao()).isEqualTo("Conexão reparada");
         assertThat(resposta.dataFechamento()).isNotNull();
@@ -171,7 +175,7 @@ class ChamadoServiceTest {
         prepararAlteracao();
         chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
         chamado.setTecnico(tecnico);
-        assertThatThrownBy(() -> servico.resolver(1L, new ResolverEntrada(3L, solucao)))
+        assertThatThrownBy(() -> servico.resolver(1L, new ResolverRequest(3L, solucao)))
                 .isInstanceOf(RegraNegocioException.class);
     }
 
@@ -180,7 +184,7 @@ class ChamadoServiceTest {
         prepararAlteracao();
         chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
         chamado.setTecnico(tecnico);
-        assertThatThrownBy(() -> servico.resolver(1L, new ResolverEntrada(4L, "Reparado")))
+        assertThatThrownBy(() -> servico.resolver(1L, new ResolverRequest(4L, "Reparado")))
                 .isInstanceOf(RegraNegocioException.class);
     }
 
@@ -189,7 +193,7 @@ class ChamadoServiceTest {
     void naoResolveForaDeAtendimento(StatusChamado status) {
         prepararAlteracao();
         chamado.setStatus(status);
-        assertThatThrownBy(() -> servico.resolver(1L, new ResolverEntrada(3L, "Reparado")))
+        assertThatThrownBy(() -> servico.resolver(1L, new ResolverRequest(3L, "Reparado")))
                 .isInstanceOf(RegraNegocioException.class);
     }
 
@@ -197,7 +201,7 @@ class ChamadoServiceTest {
     void solicitanteCancelaAberto() {
         prepararAlteracao();
         permitirSalvar();
-        ChamadoResumo resposta = servico.cancelar(1L, new CancelarEntrada(1L));
+        ChamadoResponse resposta = servico.cancelar(1L, new CancelarRequest(1L));
         assertThat(resposta.status()).isEqualTo(StatusChamado.CANCELADO);
         assertThat(resposta.dataFechamento()).isNotNull();
     }
@@ -205,7 +209,7 @@ class ChamadoServiceTest {
     @Test
     void outroUsuarioNaoCancela() {
         prepararAlteracao();
-        assertThatThrownBy(() -> servico.cancelar(1L, new CancelarEntrada(2L)))
+        assertThatThrownBy(() -> servico.cancelar(1L, new CancelarRequest(2L)))
                 .isInstanceOf(RegraNegocioException.class);
     }
 
@@ -214,7 +218,7 @@ class ChamadoServiceTest {
     void naoCancelaForaDoStatusAberto(StatusChamado status) {
         prepararAlteracao();
         chamado.setStatus(status);
-        assertThatThrownBy(() -> servico.cancelar(1L, new CancelarEntrada(1L)))
+        assertThatThrownBy(() -> servico.cancelar(1L, new CancelarRequest(1L)))
                 .isInstanceOf(RegraNegocioException.class);
     }
 
@@ -223,7 +227,7 @@ class ChamadoServiceTest {
     void finalizadoNaoAceitaInteracoes(StatusChamado status) {
         prepararAlteracao();
         chamado.setStatus(status);
-        assertThatThrownBy(() -> servico.interagir(1L, new InteracaoEntrada(1L, "Texto")))
+        assertThatThrownBy(() -> servico.interagir(1L, new InteracaoRequest(1L, "Texto")))
                 .isInstanceOf(RegraNegocioException.class);
         verifyNoInteractions(interacoes);
     }
@@ -231,14 +235,14 @@ class ChamadoServiceTest {
     @Test
     void usuarioSemVinculoNaoInterage() {
         prepararAlteracao();
-        assertThatThrownBy(() -> servico.interagir(1L, new InteracaoEntrada(2L, "Texto")))
+        assertThatThrownBy(() -> servico.interagir(1L, new InteracaoRequest(2L, "Texto")))
                 .isInstanceOf(RegraNegocioException.class);
     }
 
     @Test
     void tecnicoAindaNaoAtribuidoNaoInterage() {
         prepararAlteracao();
-        assertThatThrownBy(() -> servico.interagir(1L, new InteracaoEntrada(3L, "Texto")))
+        assertThatThrownBy(() -> servico.interagir(1L, new InteracaoRequest(3L, "Texto")))
                 .isInstanceOf(RegraNegocioException.class);
     }
 
@@ -250,7 +254,7 @@ class ChamadoServiceTest {
         chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
         when(usuarios.obter(autorId)).thenReturn(autorId == 1L ? solicitante : tecnico);
         when(interacoes.saveAndFlush(any())).thenAnswer(invocacao -> invocacao.getArgument(0));
-        InteracaoResposta resposta = servico.interagir(1L, new InteracaoEntrada(autorId, "Texto"));
+        InteracaoResponse resposta = servico.interagir(1L, new InteracaoRequest(autorId, "Texto"));
         assertThat(resposta.autor().id()).isEqualTo(autorId);
         assertThat(resposta.dataHora()).isNotNull();
     }
@@ -258,7 +262,7 @@ class ChamadoServiceTest {
     @Test
     void chamadoInexistenteRetornaExcecaoPropria() {
         when(chamados.buscarParaAtualizar(9L)).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> servico.cancelar(9L, new CancelarEntrada(1L)))
+        assertThatThrownBy(() -> servico.cancelar(9L, new CancelarRequest(1L)))
                 .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 }

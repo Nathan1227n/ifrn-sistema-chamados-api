@@ -1,7 +1,7 @@
 package br.edu.ifrn.chamados;
 
-import br.edu.ifrn.chamados.chamado.dto.AssumirEntrada;
-import br.edu.ifrn.chamados.chamado.dto.ChamadoEntrada;
+import br.edu.ifrn.chamados.chamado.dto.AssumirRequest;
+import br.edu.ifrn.chamados.chamado.dto.ChamadoRequest;
 import br.edu.ifrn.chamados.chamado.model.Chamado;
 import br.edu.ifrn.chamados.chamado.model.Prioridade;
 import br.edu.ifrn.chamados.chamado.model.StatusChamado;
@@ -35,7 +35,7 @@ class ApiPersistenciaIT {
     @Autowired JdbcTemplate jdbc;
 
     private Long abrir(Long solicitante, Long categoria, Prioridade prioridade) {
-        return servico.abrir(new ChamadoEntrada("Projetor não funciona", "Não liga", "Sala 12",
+        return servico.abrir(new ChamadoRequest("Projetor não funciona", "Não liga", "Sala 12",
                 prioridade, categoria, solicitante)).id();
     }
 
@@ -82,7 +82,8 @@ class ApiPersistenciaIT {
                 """))
                 .andExpect(status().isCreated()).andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.status").value("ABERTO")).andExpect(jsonPath("$.prioridade").value("MEDIA"))
-                .andExpect(jsonPath("$.tecnico").isEmpty());
+                .andExpect(jsonPath("$.tecnicoId").isEmpty())
+                .andExpect(jsonPath("$.categoriaNome").isNotEmpty());
     }
 
     @Test
@@ -102,7 +103,7 @@ class ApiPersistenciaIT {
     void filtroPorTecnicoEPorUsuario() throws Exception {
         Long id = abrir(1L, 1L, Prioridade.ALTA);
         abrir(2L, 1L, null);
-        servico.assumir(id, new AssumirEntrada(3L));
+        servico.assumir(id, new AssumirRequest(3L));
         mvc.perform(get("/chamados?tecnicoId=3&status=EM_ATENDIMENTO"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(1));
         mvc.perform(get("/usuarios/1/chamados?status=EM_ATENDIMENTO"))
@@ -239,7 +240,7 @@ class ApiPersistenciaIT {
     @Test
     void solucaoEmBrancoViolaRegraDeNegocio() throws Exception {
         Long id = abrir(1L, 2L, null);
-        servico.assumir(id, new AssumirEntrada(3L));
+        servico.assumir(id, new AssumirRequest(3L));
         mvc.perform(patch("/chamados/{id}/resolver", id).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"tecnicoId\":3,\"solucao\":\"   \"}"))
                 .andExpect(status().isConflict());
