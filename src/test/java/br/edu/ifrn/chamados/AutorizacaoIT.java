@@ -46,14 +46,14 @@ class AutorizacaoIT {
     void tecnicoNaoAbreChamado() throws Exception {
         esperar403(mvc.perform(post("/chamados").header("Authorization", token("carlos@ifrn.edu.br", "senha123"))
                 .contentType(MediaType.APPLICATION_JSON).content("""
-                        {"titulo":"Projetor","descricao":"Não liga","local":"Sala 1","prioridade":"ALTA","categoriaId":1,"solicitanteId":3}""")),
+                        {"titulo":"Projetor","descricao":"Não liga","local":"Sala 1","prioridade":"ALTA","categoriaId":1}""")),
                 "/chamados");
     }
 
     @Test
     void preAuthorizeBarraAdminDeAssumirChamado() throws Exception {
         esperar403(mvc.perform(patch("/chamados/1/assumir").header("Authorization", token("admin@ifrn.edu.br", "senha123"))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"tecnicoId\":3}")), "/chamados/1/assumir");
+                ), "/chamados/1/assumir");
     }
 
     @Test
