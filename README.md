@@ -10,7 +10,7 @@ Encaminhar problemas ao setor responsável pela categoria, permitindo que um té
 
 ## 3. Tecnologias
 
-Java 21, Maven, Spring Boot 4.1.2, Spring MVC, Spring Data JPA, Bean Validation, PostgreSQL, Flyway, Lombok, JUnit 5, Mockito e Docker Compose. A imagem de execução usa JRE 21 e usuário sem privilégios de root.
+Java 21, Maven, Spring Boot 4.1.2, Spring MVC, Spring Data JPA, Spring Security, Bean Validation, PostgreSQL, Flyway, Lombok, JUnit 5, Mockito e Docker Compose. A imagem de execução usa JRE 21 e usuário sem privilégios de root.
 
 ## 4. Arquitetura em camadas
 
@@ -19,7 +19,7 @@ O código fica em `src/main/java/br/edu/ifrn/chamados` e é **organizado por fun
 ```text
 br/edu/ifrn/chamados/
 ├── SistemaChamadosApplication.java
-├── config/                 ConfiguracaoWeb
+├── config/                 ConfiguracaoWeb, SecurityConfig
 ├── comum/
 │   ├── exception/          ErroResposta, RecursoNaoEncontradoException,
 │   │                       RegraNegocioException, TratadorGlobalException
@@ -46,7 +46,7 @@ br/edu/ifrn/chamados/
 │   ├── mapper/             UsuarioMapper
 │   ├── model/              Usuario, TipoUsuario
 │   ├── repository/         UsuarioRepository
-│   └── service/            UsuarioService
+│   └── service/            UsuarioService, UsuarioDetailsService
 └── chamado/
     ├── controller/         ChamadoController
     ├── dto/                ChamadoRequest, ChamadoResponse, ChamadoDetalheResponse,
@@ -71,11 +71,13 @@ br/edu/ifrn/chamados/
 | `comum/exception` | Exceções próprias e tratamento uniforme de erros |
 | `comum/mapper` | Normalizações de texto (`aparar`, `maiusculo`, `minusculo`) usadas pelos mappers |
 | `comum/paginacao` | Resposta paginada e validação de ordenação/tamanho de página |
-| `config` | Validação dos parâmetros de paginação |
+| `config` | Validação dos parâmetros de paginação e configuração do Spring Security |
 
 Os enums ficam no `model` da funcionalidade a que pertencem. `Interacao` fica em `chamado` porque só existe ligada a um chamado. Os testes em `src/test/java` espelham a mesma estrutura.
 
 Entidades não são serializadas nas respostas: toda conversão entre entidade e DTO é feita pelos mappers MapStruct (`@Mapper(componentModel = "spring")`), cuja implementação é gerada na compilação em `target/generated-sources/annotations/`. Os mappers só copiam o que o cliente pode definir; status, datas, solicitante, técnico e demais campos de regra de negócio são preenchidos pelo service. Operações de escrita são transacionais. Alterações de estado do chamado e novas interações usam bloqueio pessimista na linha do chamado, evitando que duas ações simultâneas executem transições incompatíveis.
+
+**Autenticação (base).** `Usuario` implementa `UserDetails`: o *username* é o email, a senha é o hash BCrypt, a authority é `ROLE_` + tipo (`ROLE_ADMIN`, `ROLE_SOLICITANTE`, `ROLE_TECNICO`) e `isEnabled()` reflete `ativo`, de modo que usuário desativado não entra. `UsuarioDetailsService` carrega o usuário com `findByEmailIgnoreCase`, que usa `@EntityGraph` para trazer o setor junto: o setor é LAZY e, com `open-in-view=false`, acessá-lo depois da consulta lançaria `LazyInitializationException`. Por enquanto `SecurityConfig` libera todas as rotas (CSRF desabilitado) e expõe o `PasswordEncoder` BCrypt; as regras de acesso com JWT entram em seguida.
 
 ## 5. Entidades e relacionamentos
 

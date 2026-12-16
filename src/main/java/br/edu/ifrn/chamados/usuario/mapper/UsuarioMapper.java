@@ -23,12 +23,13 @@ public interface UsuarioMapper {
 
     /**
      * O setor é buscado pelo service a partir de {@code setorId}, e a senha é gravada
-     * pelo service já codificada com BCrypt. {@code ativo} não é definido pelo cliente.
+     * pelo service já codificada com BCrypt. {@code ativo} não é definido pelo cliente; {@code authorities} vem do tipo (UserDetails).
      */
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "setor", ignore = true)
     @Mapping(target = "senha", ignore = true)
     @Mapping(target = "ativo", ignore = true)
+    @Mapping(target = "authorities", ignore = true)
     @Mapping(target = "nome", qualifiedByName = "aparar")
     @Mapping(target = "email", qualifiedByName = "minusculo")
     @Mapping(target = "matricula", qualifiedByName = "aparar")
