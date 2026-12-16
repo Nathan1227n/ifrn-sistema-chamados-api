@@ -1,10 +1,12 @@
 package br.edu.ifrn.chamados;
 
-import br.edu.ifrn.chamados.dto.*;
-import br.edu.ifrn.chamados.enums.*;
-import br.edu.ifrn.chamados.model.*;
-import br.edu.ifrn.chamados.repository.*;
-import br.edu.ifrn.chamados.service.ChamadoService;
+import br.edu.ifrn.chamados.chamado.dto.AssumirEntrada;
+import br.edu.ifrn.chamados.chamado.dto.ChamadoEntrada;
+import br.edu.ifrn.chamados.chamado.model.Chamado;
+import br.edu.ifrn.chamados.chamado.model.Prioridade;
+import br.edu.ifrn.chamados.chamado.model.StatusChamado;
+import br.edu.ifrn.chamados.chamado.repository.ChamadoRepository;
+import br.edu.ifrn.chamados.chamado.service.ChamadoService;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
