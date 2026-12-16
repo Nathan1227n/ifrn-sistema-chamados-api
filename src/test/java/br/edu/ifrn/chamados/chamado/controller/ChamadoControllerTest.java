@@ -71,7 +71,7 @@ class ChamadoControllerTest {
 
     @Test
     void inexistenteRetorna404() throws Exception {
-        when(servico.buscar(99L)).thenThrow(new RecursoNaoEncontradoException("Chamado não encontrado"));
+        when(servico.buscar(eq(99L), any())).thenThrow(new RecursoNaoEncontradoException("Chamado não encontrado"));
         mvc.perform(get("/chamados/99")).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.mensagem").value("Chamado não encontrado"));
     }
@@ -80,14 +80,14 @@ class ChamadoControllerTest {
     @WithMockUser(roles = "TECNICO")
     void regraNegocioRetorna409() throws Exception {
         when(servico.assumir(eq(1L), any())).thenThrow(new RegraNegocioException("Técnico não pertence ao setor responsável"));
-        mvc.perform(patch("/chamados/1/assumir").contentType(MediaType.APPLICATION_JSON).content("{\"tecnicoId\":4}"))
+        mvc.perform(patch("/chamados/1/assumir"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.status").value(409))
                 .andExpect(jsonPath("$.caminho").value("/chamados/1/assumir"));
     }
 
     @Test
     void falhaInesperadaNaoExpoeDetalhesInternos() throws Exception {
-        when(servico.buscar(1L)).thenThrow(new RuntimeException("informação interna sensível"));
+        when(servico.buscar(eq(1L), any())).thenThrow(new RuntimeException("informação interna sensível"));
         mvc.perform(get("/chamados/1")).andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.mensagem").value("Erro interno do servidor"));
     }

@@ -57,8 +57,8 @@ br/edu/ifrn/chamados/
 └── chamado/
     ├── controller/         ChamadoController
     ├── dto/                ChamadoRequest, ChamadoResponse, ChamadoDetalheResponse,
-    │                       ChamadoFiltro, AssumirRequest, ResolverRequest,
-    │                       CancelarRequest, InteracaoRequest, InteracaoResponse
+    │                       ChamadoFiltro, ResolverRequest, InteracaoRequest,
+    │                       InteracaoResponse
     ├── mapper/             ChamadoMapper, InteracaoMapper
     ├── model/              Chamado, Interacao, Prioridade, StatusChamado
     ├── repository/         ChamadoRepository, InteracaoRepository
@@ -124,16 +124,23 @@ Todos os usuários iniciais usam a senha fictícia `senha123`, gravada como hash
 
 ## 6. Regras de negócio
 
-1. Somente solicitantes abrem chamados. O status inicial é `ABERTO`, a abertura é automática, a prioridade padrão é `MEDIA` e o técnico começa sem atribuição.
-2. Somente técnico do setor da categoria assume chamado `ABERTO`, passando a `EM_ATENDIMENTO`.
+**Quem executa cada ação é o usuário do token**, nunca um id enviado pelo cliente. Os DTOs de entrada de chamado não têm id de usuário (`solicitanteId`, `tecnicoId` e `autorId` saíram; `assumir` e `cancelar` não têm corpo), e um id enviado mesmo assim é ignorado. O token é assinado pela API, então o email dentro dele é confiável. O controller recebe o usuário com `@AuthenticationPrincipal`, que lê o `SecurityContextHolder` preenchido pelo filtro JWT, e só o repassa ao `ChamadoService`, onde ficam as decisões.
+
+1. Somente solicitantes abrem chamados; o solicitante é o usuário logado. O status inicial é `ABERTO`, a abertura é automática, a prioridade padrão é `MEDIA` e o técnico começa sem atribuição.
+2. Somente técnico do setor da categoria assume chamado `ABERTO`, passando a `EM_ATENDIMENTO`. A regra está em `ChamadoService.assumir`.
 3. Somente o técnico atribuído resolve chamado `EM_ATENDIMENTO`, com solução preenchida. A resolução registra `dataFechamento`.
 4. Somente o próprio solicitante cancela chamado `ABERTO`. O cancelamento também registra `dataFechamento`.
 5. Chamados `RESOLVIDO` e `CANCELADO` não aceitam alterações, novas transições nem interações.
 6. Somente o solicitante e o técnico atribuído podem interagir. O solicitante pode interagir antes da atribuição.
 7. Categorias e setores com chamados não podem ser excluídos. Um setor também não pode ser excluído enquanto possuir categorias ou usuários.
 8. Para preservar os vínculos, categorias com chamados não podem mudar de setor; usuários com chamados não podem mudar de tipo ou setor. Nome, descrição e demais dados cadastrais continuam editáveis.
+9. **Visibilidade:** o ADMIN vê qualquer chamado; o SOLICITANTE só os próprios; o TECNICO só os de categorias do seu setor. Em `GET /chamados` o filtro do perfil é **forçado** e substitui o que vier na query string (o solicitante sempre recebe `solicitanteId` = ele mesmo; o técnico, `setorId` = seu setor); o ADMIN usa os filtros livremente. `GET /usuarios/{id}/chamados` é só do ADMIN.
 
-Transições exclusivas: `ABERTO → EM_ATENDIMENTO → RESOLVIDO` e `ABERTO → CANCELADO`. Violações de negócio retornam **409**, inclusive tentativa de resolver sem solução; formatos e tamanhos inválidos retornam **400**.
+Transições exclusivas: `ABERTO → EM_ATENDIMENTO → RESOLVIDO` e `ABERTO → CANCELADO`. Formatos e tamanhos inválidos retornam **400**.
+
+**403 × 409 nos chamados.**
+- **403** quando o chamado "não é seu": solicitante que não é o dono (ver, cancelar, interagir), técnico de outro setor vendo o chamado, quem não é o técnico atribuído tentando resolver, quem não participa tentando interagir. Essa checagem vem **antes** da de status, para não revelar nada do chamado a quem não tem acesso.
+- **409** para regras de negócio: status que não permite a transição, solução vazia e, como na v1, **técnico de outro setor tentando assumir**. Assumir é justamente pegar um chamado que ainda não é de ninguém, então a recusa é uma regra sobre o setor responsável, não sobre posse.
 
 ## 7. Endpoints
 
@@ -154,7 +161,7 @@ Apenas `/auth/registrar` e `/auth/login` são públicos. Todas as demais rotas e
 | `PATCH /chamados/{id}/cancelar` | ❌ | ✅ | ❌ |
 | `POST /chamados/{id}/interacoes` | ❌ | ✅ | ✅ |
 
-O `GET` de setores e categorias é liberado para todos os autenticados porque o solicitante precisa ver as categorias para abrir um chamado. A tabela trata só do **perfil**; as regras de **dono do recurso** (solicitante só vê e cancela os próprios chamados, técnico só vê os do seu setor) ficam no service.
+O `GET` de setores e categorias é liberado para todos os autenticados porque o solicitante precisa ver as categorias para abrir um chamado. A tabela trata só do **perfil**; as regras de **dono do recurso** (seção 6) ficam no `ChamadoService`.
 
 A autorização tem duas camadas:
 - **Regras por URL** na `SecurityFilterChain`, avaliadas no filtro, antes de chegar ao controller. Vale a primeira que bater, por isso vão da mais específica para a mais genérica: `GET /usuarios/me` é liberado antes da regra que reserva `/usuarios/**` ao ADMIN, e `GET /setores/**` antes da regra que reserva o resto de `/setores/**`.
@@ -185,13 +192,13 @@ Em ambos, `hasRole("TECNICO")` procura a authority `ROLE_TECNICO`, que vem de `U
 | PUT | `/usuarios/{id}` | Atualizar usuário; senha ausente ou vazia mantém a atual |
 | PATCH | `/usuarios/{id}/desativar` | Desativar técnico (ADMIN) |
 | GET | `/usuarios/me` | Dados do usuário logado |
-| GET | `/usuarios/{id}/chamados` | Chamados do solicitante ou técnico; filtro `status` |
+| GET | `/usuarios/{id}/chamados` | Chamados do solicitante ou técnico; filtro `status` (ADMIN) |
 | POST | `/chamados` | Abrir chamado |
 | GET | `/chamados` | Listar com filtros combinados |
 | GET | `/chamados/{id}` | Detalhar chamado e histórico |
-| PATCH | `/chamados/{id}/assumir` | Atribuir técnico |
+| PATCH | `/chamados/{id}/assumir` | Técnico logado assume (sem corpo) |
 | PATCH | `/chamados/{id}/resolver` | Resolver com solução |
-| PATCH | `/chamados/{id}/cancelar` | Cancelar pelo solicitante |
+| PATCH | `/chamados/{id}/cancelar` | Solicitante dono cancela (sem corpo) |
 | POST | `/chamados/{id}/interacoes` | Registrar interação |
 
 O detalhe retorna `{ "chamado": {...}, "interacoes": [...] }`. Interações são ordenadas por data/hora e, em caso de empate, ID. As listagens e respostas de ações retornam os dados do chamado sem carregar seu histórico completo.
@@ -234,37 +241,40 @@ O banco deve existir; o Flyway cria as tabelas. `application.properties` não co
 
 O arquivo [requisicoes.http](requisicoes.http) contém todos os endpoints e cenários válidos e inválidos. Abra-o no cliente HTTP do IntelliJ IDEA ou em extensão compatível. Execute as criações antes das ações que usam seus IDs.
 
+Faça login (`POST /auth/login`) e envie o token em todas as chamadas. Quem executa cada ação é o dono do token.
+
 ```http
 POST /chamados
+Authorization: Bearer <token da Ana, solicitante>
 Content-Type: application/json
 
-{"titulo":"Projetor não funciona","descricao":"O projetor não liga.","local":"Sala 12","prioridade":"ALTA","categoriaId":2,"solicitanteId":1}
+{"titulo":"Projetor não funciona","descricao":"O projetor não liga.","local":"Sala 12","prioridade":"ALTA","categoriaId":2}
 ```
 
 Com o ID retornado (exemplo: 1):
 
 ```http
 PATCH /chamados/1/assumir
-Content-Type: application/json
-
-{"tecnicoId":3}
+Authorization: Bearer <token do Carlos, técnico da COTIC>
 ```
 
 ```http
 POST /chamados/1/interacoes
+Authorization: Bearer <token do Carlos>
 Content-Type: application/json
 
-{"autorId":3,"texto":"Vou verificar a fonte."}
+{"texto":"Vou verificar a fonte."}
 ```
 
 ```http
 PATCH /chamados/1/resolver
+Authorization: Bearer <token do Carlos>
 Content-Type: application/json
 
-{"tecnicoId":3,"solucao":"Projetor reparado."}
+{"solucao":"Projetor reparado."}
 ```
 
-Para cancelar, abra outro chamado e envie `{"solicitanteId":1}` a `PATCH /chamados/{id}/cancelar` enquanto estiver `ABERTO`.
+Para cancelar, abra outro chamado e envie `PATCH /chamados/{id}/cancelar`, sem corpo, com o token do solicitante dono, enquanto estiver `ABERTO`.
 
 ## 10. Paginação e filtros
 
@@ -278,7 +288,7 @@ Exemplo de estrutura:
 
 Filtros são opcionais e combináveis. `nome` busca trecho sem distinguir maiúsculas e minúsculas. `tipo`, `status` e `prioridade` usam os valores exatos dos enums em maiúsculas.
 
-`/chamados` aceita `status`, `prioridade`, `setorId`, `categoriaId`, `solicitanteId`, `tecnicoId`, `dataInicio` e `dataFim`.
+`/chamados` aceita `status`, `prioridade`, `setorId`, `categoriaId`, `solicitanteId`, `tecnicoId`, `dataInicio` e `dataFim`. Para SOLICITANTE e TECNICO, o filtro do perfil prevalece sobre `solicitanteId` e `setorId` (seção 6).
 
 ```http
 GET /chamados?status=ABERTO&setorId=1&prioridade=ALTA&page=0&size=10&sort=dataAbertura,desc

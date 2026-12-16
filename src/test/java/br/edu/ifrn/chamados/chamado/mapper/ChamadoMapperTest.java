@@ -62,7 +62,7 @@ class ChamadoMapperTest {
     @Test
     void toEntityCopiaSoOQueOClienteDefine() {
         Chamado novo = mapper.toEntity(new ChamadoRequest(" Internet ", " Sem conexão ", " Sala 1 ",
-                Prioridade.ALTA, 2L, 3L));
+                Prioridade.ALTA, 2L));
         assertThat(novo.getTitulo()).isEqualTo("Internet");
         assertThat(novo.getDescricao()).isEqualTo("Sem conexão");
         assertThat(novo.getLocal()).isEqualTo("Sala 1");
