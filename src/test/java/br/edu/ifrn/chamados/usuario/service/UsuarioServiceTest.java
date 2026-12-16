@@ -15,8 +15,11 @@ import br.edu.ifrn.chamados.usuario.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.Optional;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -27,28 +30,42 @@ class UsuarioServiceTest {
     @Mock CategoriaRepository categorias;
     @Mock UsuarioRepository usuarios;
     @Mock ChamadoRepository chamados;
+    private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
     private UsuarioService usuarioService;
 
     @BeforeEach
     void preparar() {
         SetorService setorService = new SetorService(setores, categorias, usuarios, chamados,
                 new SetorMapperImpl(), new CategoriaMapperImpl());
-        usuarioService = new UsuarioService(usuarios, chamados, setorService, new UsuarioMapperImpl());
+        usuarioService = new UsuarioService(usuarios, chamados, setorService, new UsuarioMapperImpl(),
+                passwordEncoder);
     }
 
     @Test
     void emailDuplicadoEhRejeitadoSemDiferenciarMaiusculas() {
         when(usuarios.existsByEmailIgnoreCaseAndIdNot("ana@ifrn.edu.br", 0L)).thenReturn(true);
         assertThatThrownBy(() -> usuarioService.criar(new UsuarioRequest("Ana", "ANA@ifrn.edu.br",
-                "123", TipoUsuario.SOLICITANTE, null)))
+                "123", "senha123", TipoUsuario.SOLICITANTE, null)))
                 .isInstanceOf(RegraNegocioException.class).hasMessageContaining("Email");
         verify(usuarios, never()).saveAndFlush(any());
     }
 
     @Test
+    void criarGravaSenhaComoHashBCrypt() {
+        when(usuarios.saveAndFlush(any())).thenAnswer(invocacao -> invocacao.getArgument(0));
+        usuarioService.criar(new UsuarioRequest("Ana", "ana@ifrn.edu.br", "123", "senha123",
+                TipoUsuario.SOLICITANTE, null));
+        ArgumentCaptor<Usuario> salvo = ArgumentCaptor.forClass(Usuario.class);
+        verify(usuarios).saveAndFlush(salvo.capture());
+        assertThat(salvo.getValue().getSenha()).startsWith("$2a$").isNotEqualTo("senha123");
+        assertThat(passwordEncoder.matches("senha123", salvo.getValue().getSenha())).isTrue();
+        assertThat(salvo.getValue().isAtivo()).isTrue();
+    }
+
+    @Test
     void tecnicoPrecisaDeSetor() {
         assertThatThrownBy(() -> usuarioService.criar(new UsuarioRequest("Carlos", "c@ifrn.edu.br",
-                "123", TipoUsuario.TECNICO, null)))
+                "123", "senha123", TipoUsuario.TECNICO, null)))
                 .isInstanceOf(RegraNegocioException.class).hasMessageContaining("setor");
     }
 
@@ -59,6 +76,6 @@ class UsuarioServiceTest {
         when(usuarios.findById(1L)).thenReturn(Optional.of(usuario));
         when(chamados.existsBySolicitanteIdOrTecnicoId(1L, 1L)).thenReturn(true);
         assertThatThrownBy(() -> usuarioService.atualizar(1L, new UsuarioRequest("Ana", "ana@ifrn.edu.br",
-                "123", TipoUsuario.TECNICO, 1L))).isInstanceOf(RegraNegocioException.class);
+                "123", "senha123", TipoUsuario.TECNICO, 1L))).isInstanceOf(RegraNegocioException.class);
     }
 }

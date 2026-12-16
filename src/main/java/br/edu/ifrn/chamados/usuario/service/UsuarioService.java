@@ -18,6 +18,7 @@ import br.edu.ifrn.chamados.usuario.repository.UsuarioRepository;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,7 @@ public class UsuarioService {
     private final ChamadoRepository chamados;
     private final SetorService setores;
     private final UsuarioMapper mapper;
+    private final PasswordEncoder passwordEncoder;
 
     public Usuario obter(Long id) {
         return usuarios.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
@@ -51,6 +53,7 @@ public class UsuarioService {
         Setor setor = setorInformado(entrada);
         Usuario usuario = mapper.toEntity(entrada);
         usuario.setSetor(setor);
+        usuario.setSenha(passwordEncoder.encode(entrada.senha()));
         return mapper.toResponse(usuarios.saveAndFlush(usuario));
     }
 
@@ -66,6 +69,7 @@ public class UsuarioService {
         Setor setor = setorInformado(entrada);
         mapper.atualizar(entrada, usuario);
         usuario.setSetor(setor);
+        usuario.setSenha(passwordEncoder.encode(entrada.senha()));
         return mapper.toResponse(usuarios.saveAndFlush(usuario));
     }
 

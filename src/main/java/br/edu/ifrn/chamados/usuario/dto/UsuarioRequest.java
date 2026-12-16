@@ -11,6 +11,7 @@ public record UsuarioRequest(
         @NotBlank @Size(max = 120) String nome,
         @NotBlank @Email @Size(max = 254) String email,
         @NotBlank @Size(max = 30) String matricula,
+        @NotBlank @Size(min = 8, max = 72) String senha,
         @NotNull TipoUsuario tipo,
         @Positive Long setorId) {
 }

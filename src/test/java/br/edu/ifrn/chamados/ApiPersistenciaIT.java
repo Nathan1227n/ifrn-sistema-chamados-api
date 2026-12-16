@@ -14,10 +14,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
+import java.util.List;
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -42,10 +45,23 @@ class ApiPersistenciaIT {
     @Test
     void migrationsValidasComDadosIniciaisEEntidadesCompativeis() {
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
-        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where success", Integer.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("select count(*) from flyway_schema_history where success", Integer.class)).isEqualTo(4);
         assertThat(jdbc.queryForObject("select count(*) from setores", Integer.class)).isGreaterThanOrEqualTo(2);
         assertThat(jdbc.queryForObject("select count(*) from categorias", Integer.class)).isGreaterThanOrEqualTo(4);
-        assertThat(jdbc.queryForObject("select count(*) from usuarios", Integer.class)).isGreaterThanOrEqualTo(4);
+        assertThat(jdbc.queryForObject("select count(*) from usuarios", Integer.class)).isGreaterThanOrEqualTo(5);
+    }
+
+    @Test
+    void seedTemAdminESenhasEmBCrypt() {
+        assertThat(jdbc.queryForObject("select tipo from usuarios where email = 'admin@ifrn.edu.br'", String.class))
+                .isEqualTo("ADMIN");
+        PasswordEncoder encoder = new BCryptPasswordEncoder();
+        List<String> senhas = jdbc.queryForList("select senha from usuarios where id <= 5", String.class);
+        assertThat(senhas).hasSize(5).allSatisfy(senha -> {
+            assertThat(senha).matches("^\\$2[aby]\\$.*");
+            assertThat(encoder.matches("senha123", senha)).isTrue();
+        });
+        assertThat(senhas).doesNotHaveDuplicates();
     }
 
     @Test
@@ -169,11 +185,11 @@ class ApiPersistenciaIT {
     @Test
     void emailDuplicadoETecnicoSemSetorRetornam409() throws Exception {
         mvc.perform(post("/usuarios").contentType(MediaType.APPLICATION_JSON).content("""
-                {"nome":"Outra Ana", "email":"ANA@ifrn.edu.br", "matricula":"456", "tipo":"SOLICITANTE"}
+                {"nome":"Outra Ana", "email":"ANA@ifrn.edu.br", "matricula":"456", "senha":"senha123", "tipo":"SOLICITANTE"}
                 """))
                 .andExpect(status().isConflict());
         mvc.perform(post("/usuarios").contentType(MediaType.APPLICATION_JSON).content("""
-                {"nome":"Técnico", "email":"novo@ifrn.edu.br", "matricula":"456", "tipo":"TECNICO"}
+                {"nome":"Técnico", "email":"novo@ifrn.edu.br", "matricula":"456", "senha":"senha123", "tipo":"TECNICO"}
                 """))
                 .andExpect(status().isConflict());
     }
@@ -209,13 +225,15 @@ class ApiPersistenciaIT {
         mvc.perform(delete("/categorias/{id}", categoriaId)).andExpect(status().isNoContent());
         mvc.perform(delete("/setores/{id}", id)).andExpect(status().isNoContent());
         mvc.perform(post("/usuarios").contentType(MediaType.APPLICATION_JSON).content("""
-                {"nome":"Eva", "email":"eva@ifrn.edu.br", "matricula":"999", "tipo":"SOLICITANTE"}
+                {"nome":"Eva", "email":"eva@ifrn.edu.br", "matricula":"999", "senha":"senha123", "tipo":"SOLICITANTE"}
                 """))
-                .andExpect(status().isCreated());
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.senha").doesNotExist());
         Long usuarioId = jdbc.queryForObject("select id from usuarios where email='eva@ifrn.edu.br'", Long.class);
+        assertThat(jdbc.queryForObject("select senha from usuarios where id = ?", String.class, usuarioId))
+                .startsWith("$2a$");
         mvc.perform(get("/usuarios/{id}", usuarioId)).andExpect(status().isOk());
         mvc.perform(put("/usuarios/{id}", usuarioId).contentType(MediaType.APPLICATION_JSON).content("""
-                {"nome":"Eva Santos", "email":"eva@ifrn.edu.br", "matricula":"999", "tipo":"SOLICITANTE"}
+                {"nome":"Eva Santos", "email":"eva@ifrn.edu.br", "matricula":"999", "senha":"senha123", "tipo":"SOLICITANTE"}
                 """))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.nome").value("Eva Santos"));
     }

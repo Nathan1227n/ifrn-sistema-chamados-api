@@ -15,6 +15,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 
 @Getter
 @Setter
@@ -37,4 +38,11 @@ public class Usuario {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "setor_id")
     private Setor setor;
+    /** Hash BCrypt; nunca a senha em texto puro. */
+    @ToString.Exclude
+    @Column(nullable = false, length = 100)
+    private String senha;
+    /** Técnicos são desativados em vez de apagados, para preservar o histórico dos chamados. */
+    @Column(nullable = false)
+    private boolean ativo = true;
 }

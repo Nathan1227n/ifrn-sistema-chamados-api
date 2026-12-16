@@ -12,13 +12,15 @@ class UsuarioMapperTest {
     private final UsuarioMapper mapper = new UsuarioMapperImpl();
 
     @Test
-    void toEntityNormalizaEmailEIgnoraSetor() {
+    void toEntityNormalizaEmailEIgnoraSetorSenhaEAtivo() {
         Usuario usuario = mapper.toEntity(new UsuarioRequest(" Ana ", " Ana@IFRN.edu.br ", " 2026 ",
-                TipoUsuario.TECNICO, 1L));
+                "senha123", TipoUsuario.TECNICO, 1L));
         assertThat(usuario.getNome()).isEqualTo("Ana");
         assertThat(usuario.getEmail()).isEqualTo("ana@ifrn.edu.br");
         assertThat(usuario.getMatricula()).isEqualTo("2026");
         assertThat(usuario.getSetor()).isNull();
+        assertThat(usuario.getSenha()).isNull();
+        assertThat(usuario.isAtivo()).isTrue();
     }
 
     @Test
