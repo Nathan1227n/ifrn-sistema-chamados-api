@@ -93,7 +93,11 @@ class ChamadoServiceTest {
         assertThat(resposta.status()).isEqualTo(StatusChamado.ABERTO);
         assertThat(resposta.prioridade()).isEqualTo(Prioridade.MEDIA);
         assertThat(resposta.dataAbertura()).isBetween(antes, LocalDateTime.now());
-        assertThat(resposta.tecnico()).isNull();
+        assertThat(resposta.tecnicoId()).isNull();
+        assertThat(resposta.tecnicoNome()).isNull();
+        assertThat(resposta.categoriaNome()).isEqualTo("Redes");
+        assertThat(resposta.setorNome()).isEqualTo("COTIC");
+        assertThat(resposta.solicitanteId()).isEqualTo(1L);
         assertThat(resposta.dataFechamento()).isNull();
     }
 
@@ -121,7 +125,7 @@ class ChamadoServiceTest {
         when(usuarios.obter(3L)).thenReturn(tecnico);
         ChamadoResponse resposta = servico.assumir(1L, new AssumirRequest(3L));
         assertThat(resposta.status()).isEqualTo(StatusChamado.EM_ATENDIMENTO);
-        assertThat(resposta.tecnico().id()).isEqualTo(3L);
+        assertThat(resposta.tecnicoId()).isEqualTo(3L);
     }
 
     @Test

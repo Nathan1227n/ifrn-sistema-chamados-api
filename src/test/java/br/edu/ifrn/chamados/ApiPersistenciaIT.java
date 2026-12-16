@@ -82,7 +82,8 @@ class ApiPersistenciaIT {
                 """))
                 .andExpect(status().isCreated()).andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.status").value("ABERTO")).andExpect(jsonPath("$.prioridade").value("MEDIA"))
-                .andExpect(jsonPath("$.tecnico").isEmpty());
+                .andExpect(jsonPath("$.tecnicoId").isEmpty())
+                .andExpect(jsonPath("$.categoriaNome").isNotEmpty());
     }
 
     @Test
