@@ -36,6 +36,14 @@ class TokenServiceTest {
     }
 
     @Test
+    void headerUsaHs256MesmoComChaveLonga() {
+        String token = new TokenService("chave-bem-mais-longa-que-48-bytes-que-faria-o-jjwt-escolher-hs384", 3_600_000)
+                .gerarToken(tecnico());
+        String header = new String(Base64.getUrlDecoder().decode(token.split("\\.")[0]), StandardCharsets.UTF_8);
+        assertThat(header).contains("\"alg\":\"HS256\"");
+    }
+
+    @Test
     void tokenAlteradoLancaExcecao() {
         String[] partes = tokenService.gerarToken(tecnico()).split("\\.");
         String payloadFalso = Base64.getUrlEncoder().withoutPadding().encodeToString(
