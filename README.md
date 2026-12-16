@@ -98,13 +98,13 @@ Entidades não são serializadas nas respostas: toda conversão entre entidade e
 4. Sem token, ou com token inválido ou expirado, o filtro não autentica e segue adiante; a regra `authenticated()` barra a requisição e o `JwtAuthenticationEntryPoint` responde **401**.
 5. Autenticado sem permissão, o `JwtAccessDeniedHandler` responde **403**.
 
-Os dois handlers escrevem o mesmo `ErroResposta` em JSON do restante da API. O filtro não é `@Component` de propósito: o Spring Boot registraria qualquer bean `Filter` também como filtro de servlet, e ele rodaria duas vezes; a instância é criada na `SecurityConfig`. Hoje só `/auth/**` é público; as regras por perfil entram depois.
+Os dois handlers escrevem o mesmo `ErroResposta` em JSON do restante da API. O filtro não é `@Component` de propósito: o Spring Boot registraria qualquer bean `Filter` também como filtro de servlet, e ele rodaria duas vezes; a instância é criada na `SecurityConfig`. Só `/auth/**` é público; as regras por perfil estão na seção 7.
 
 ## 5. Entidades e relacionamentos
 
 - **Setor**: nome, sigla única; possui categorias e técnicos.
 - **Categoria**: nome, descrição e setor obrigatório; possui chamados.
-- **Usuario**: nome, email único, matrícula, senha, tipo (`ADMIN`, `SOLICITANTE` ou `TECNICO`), setor e indicador `ativo`. Técnicos exigem setor válido; solicitantes e administradores podem não possuir setor. A senha (8 a 72 caracteres) é obrigatória ao criar e ao atualizar, é gravada como hash BCrypt e nunca aparece nas respostas. `ativo` existe para desativar técnicos sem apagá-los, preservando o histórico dos chamados.
+- **Usuario**: nome, email único, matrícula, senha, tipo (`ADMIN`, `SOLICITANTE` ou `TECNICO`), setor e indicador `ativo`. Técnicos exigem setor válido; solicitantes e administradores podem não possuir setor. A senha (8 a 72 caracteres) é obrigatória ao criar; ao atualizar, se vier ausente ou vazia, a senha atual é mantida. Ela é gravada como hash BCrypt e nunca aparece nas respostas. `ativo` existe para desativar técnicos sem apagá-los, preservando o histórico dos chamados: só técnicos podem ser desativados (`PATCH /usuarios/{id}/desativar`), e o técnico desativado não consegue logar nem usar um token que já tinha.
 - **Chamado**: título, descrição, local, prioridade, status, datas e solução; possui solicitante, categoria, técnico opcional e interações.
 - **Interacao**: texto, data/hora, chamado e autor obrigatórios.
 
@@ -137,7 +137,32 @@ Transições exclusivas: `ABERTO → EM_ATENDIMENTO → RESOLVIDO` e `ABERTO →
 
 ## 7. Endpoints
 
-Apenas `/auth/registrar` e `/auth/login` são públicos. Todas as demais rotas exigem `Authorization: Bearer <token>`; sem token válido a resposta é **401**.
+Apenas `/auth/registrar` e `/auth/login` são públicos. Todas as demais rotas exigem `Authorization: Bearer <token>`; sem token válido a resposta é **401**, e sem o perfil exigido a resposta é **403**.
+
+### Permissões por perfil
+
+| Endpoint | ADMIN | SOLICITANTE | TECNICO |
+| --- | :-: | :-: | :-: |
+| `POST /auth/registrar`, `POST /auth/login` | público | público | público |
+| `GET /usuarios/me` | ✅ | ✅ | ✅ |
+| `GET /setores/**`, `GET /categorias/**` | ✅ | ✅ | ✅ |
+| `POST/PUT/DELETE /setores/**`, `/categorias/**` | ✅ | ❌ | ❌ |
+| `POST /usuarios`, `PUT /usuarios/{id}`, `PATCH /usuarios/{id}/desativar`, `GET /usuarios/**` | ✅ | ❌ | ❌ |
+| `POST /chamados` | ❌ | ✅ | ❌ |
+| `GET /chamados`, `GET /chamados/{id}` | ✅ | ✅ | ✅ |
+| `PATCH /chamados/{id}/assumir`, `/resolver` | ❌ | ❌ | ✅ |
+| `PATCH /chamados/{id}/cancelar` | ❌ | ✅ | ❌ |
+| `POST /chamados/{id}/interacoes` | ❌ | ✅ | ✅ |
+
+O `GET` de setores e categorias é liberado para todos os autenticados porque o solicitante precisa ver as categorias para abrir um chamado. A tabela trata só do **perfil**; as regras de **dono do recurso** (solicitante só vê e cancela os próprios chamados, técnico só vê os do seu setor) ficam no service.
+
+A autorização tem duas camadas:
+- **Regras por URL** na `SecurityFilterChain`, avaliadas no filtro, antes de chegar ao controller. Vale a primeira que bater, por isso vão da mais específica para a mais genérica: `GET /usuarios/me` é liberado antes da regra que reserva `/usuarios/**` ao ADMIN, e `GET /setores/**` antes da regra que reserva o resto de `/setores/**`.
+- **`@PreAuthorize`** nos métodos do `ChamadoController` (`assumir`, `resolver`, `cancelar`, `interagir`), habilitado por `@EnableMethodSecurity` e aplicado por proxy AOP. O `AccessDeniedException` que ele lança é tratado pelo `TratadorGlobalException` como 403 JSON.
+
+Em ambos, `hasRole("TECNICO")` procura a authority `ROLE_TECNICO`, que vem de `Usuario.getAuthorities()` (`"ROLE_" + tipo`).
+
+### Rotas
 
 | Método | Caminho | Ação |
 | --- | --- | --- |
@@ -157,7 +182,9 @@ Apenas `/auth/registrar` e `/auth/login` são públicos. Todas as demais rotas e
 | POST | `/usuarios` | Criar usuário |
 | GET | `/usuarios` | Listar; filtros `nome`, `tipo`, `setorId` |
 | GET | `/usuarios/{id}` | Consultar usuário |
-| PUT | `/usuarios/{id}` | Atualizar usuário |
+| PUT | `/usuarios/{id}` | Atualizar usuário; senha ausente ou vazia mantém a atual |
+| PATCH | `/usuarios/{id}/desativar` | Desativar técnico (ADMIN) |
+| GET | `/usuarios/me` | Dados do usuário logado |
 | GET | `/usuarios/{id}/chamados` | Chamados do solicitante ou técnico; filtro `status` |
 | POST | `/chamados` | Abrir chamado |
 | GET | `/chamados` | Listar com filtros combinados |

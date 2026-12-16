@@ -21,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -69,7 +70,24 @@ public class UsuarioService {
         Setor setor = setorInformado(entrada);
         mapper.atualizar(entrada, usuario);
         usuario.setSetor(setor);
-        usuario.setSenha(passwordEncoder.encode(entrada.senha()));
+        if (StringUtils.hasText(entrada.senha())) {
+            usuario.setSenha(passwordEncoder.encode(entrada.senha()));
+        }
+        return mapper.toResponse(usuarios.saveAndFlush(usuario));
+    }
+
+    /**
+     * Técnicos são desativados em vez de apagados, para preservar o histórico dos chamados. O técnico
+     * desativado não consegue logar, e um token que ele já tenha deixa de valer (o filtro JWT confere
+     * {@code isEnabled()} a cada requisição). Desativar de novo é idempotente.
+     */
+    @Transactional
+    public UsuarioResponse desativar(Long id) {
+        Usuario usuario = obter(id);
+        if (usuario.getTipo() != TipoUsuario.TECNICO) {
+            throw new RegraNegocioException("Apenas técnicos podem ser desativados");
+        }
+        usuario.setAtivo(false);
         return mapper.toResponse(usuarios.saveAndFlush(usuario));
     }
 

@@ -42,7 +42,7 @@ class AuthControllerTest {
     @Test
     void registrarSemTokenRetorna201ComLocationESemSenha() throws Exception {
         when(authService.registrar(any())).thenReturn(
-                new UsuarioResponse(7L, "Ana", "ana@ifrn.edu.br", "2026", TipoUsuario.SOLICITANTE, null, null));
+                new UsuarioResponse(7L, "Ana", "ana@ifrn.edu.br", "2026", TipoUsuario.SOLICITANTE, null, null, true));
         mvc.perform(post("/auth/registrar").contentType(MediaType.APPLICATION_JSON).content("""
                 {"nome":"Ana","email":"ana@ifrn.edu.br","senha":"senha123","matricula":"2026"}"""))
                 .andExpect(status().isCreated()).andExpect(header().string("Location", "/usuarios/7"))
@@ -52,7 +52,7 @@ class AuthControllerTest {
     @Test
     void campoTipoNoCorpoEhIgnorado() throws Exception {
         when(authService.registrar(any())).thenReturn(
-                new UsuarioResponse(7L, "Ana", "ana@ifrn.edu.br", "2026", TipoUsuario.SOLICITANTE, null, null));
+                new UsuarioResponse(7L, "Ana", "ana@ifrn.edu.br", "2026", TipoUsuario.SOLICITANTE, null, null, true));
         mvc.perform(post("/auth/registrar").contentType(MediaType.APPLICATION_JSON).content("""
                 {"nome":"Ana","email":"ana@ifrn.edu.br","senha":"senha123","matricula":"2026","tipo":"ADMIN"}"""))
                 .andExpect(status().isCreated());
