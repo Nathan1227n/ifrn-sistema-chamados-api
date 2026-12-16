@@ -1,9 +1,9 @@
-package br.edu.ifrn.chamados.controller;
+package br.edu.ifrn.chamados.categoria.controller;
 
+import br.edu.ifrn.chamados.categoria.dto.CategoriaEntrada;
+import br.edu.ifrn.chamados.categoria.dto.CategoriaResposta;
+import br.edu.ifrn.chamados.categoria.service.CategoriaService;
 import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
-import br.edu.ifrn.chamados.dto.CategoriaEntrada;
-import br.edu.ifrn.chamados.dto.CategoriaResposta;
-import br.edu.ifrn.chamados.service.CategoriaService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.net.URI;

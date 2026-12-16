@@ -1,4 +1,4 @@
-package br.edu.ifrn.chamados.dto;
+package br.edu.ifrn.chamados.categoria.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

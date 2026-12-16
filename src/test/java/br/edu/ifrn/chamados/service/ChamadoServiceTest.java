@@ -1,5 +1,7 @@
 package br.edu.ifrn.chamados.service;
 
+import br.edu.ifrn.chamados.categoria.model.Categoria;
+import br.edu.ifrn.chamados.categoria.service.CategoriaService;
 import br.edu.ifrn.chamados.comum.exception.RecursoNaoEncontradoException;
 import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
 import br.edu.ifrn.chamados.dto.AssumirEntrada;
@@ -12,7 +14,6 @@ import br.edu.ifrn.chamados.dto.ResolverEntrada;
 import br.edu.ifrn.chamados.enums.Prioridade;
 import br.edu.ifrn.chamados.enums.StatusChamado;
 import br.edu.ifrn.chamados.enums.TipoUsuario;
-import br.edu.ifrn.chamados.model.Categoria;
 import br.edu.ifrn.chamados.model.Chamado;
 import br.edu.ifrn.chamados.model.Usuario;
 import br.edu.ifrn.chamados.repository.ChamadoRepository;

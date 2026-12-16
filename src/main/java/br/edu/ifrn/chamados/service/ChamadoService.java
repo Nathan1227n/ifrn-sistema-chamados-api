@@ -1,5 +1,6 @@
 package br.edu.ifrn.chamados.service;
 
+import br.edu.ifrn.chamados.categoria.service.CategoriaService;
 import br.edu.ifrn.chamados.comum.exception.RecursoNaoEncontradoException;
 import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
 import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;

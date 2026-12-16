@@ -1,14 +1,14 @@
-package br.edu.ifrn.chamados.service;
+package br.edu.ifrn.chamados.categoria.service;
 
+import br.edu.ifrn.chamados.categoria.dto.CategoriaEntrada;
+import br.edu.ifrn.chamados.categoria.dto.CategoriaResposta;
+import br.edu.ifrn.chamados.categoria.model.Categoria;
+import br.edu.ifrn.chamados.categoria.repository.CategoriaRepository;
 import br.edu.ifrn.chamados.comum.exception.RecursoNaoEncontradoException;
 import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
 import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
 import br.edu.ifrn.chamados.comum.paginacao.Paginacao;
 import br.edu.ifrn.chamados.comum.specification.Filtros;
-import br.edu.ifrn.chamados.dto.CategoriaEntrada;
-import br.edu.ifrn.chamados.dto.CategoriaResposta;
-import br.edu.ifrn.chamados.model.Categoria;
-import br.edu.ifrn.chamados.repository.CategoriaRepository;
 import br.edu.ifrn.chamados.repository.ChamadoRepository;
 import br.edu.ifrn.chamados.setor.service.SetorService;
 import lombok.RequiredArgsConstructor;

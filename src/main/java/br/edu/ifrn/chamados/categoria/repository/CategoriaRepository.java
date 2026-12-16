@@ -1,6 +1,6 @@
-package br.edu.ifrn.chamados.repository;
+package br.edu.ifrn.chamados.categoria.repository;
 
-import br.edu.ifrn.chamados.model.Categoria;
+import br.edu.ifrn.chamados.categoria.model.Categoria;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
