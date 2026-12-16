@@ -6,7 +6,9 @@ API REST para registrar e acompanhar solicitações de suporte do IFRN. Projeto 
 
 ## 2. Objetivo
 
-Encaminhar problemas ao setor responsável pela categoria, permitindo que um técnico assuma, converse com o solicitante e registre a solução. Não há autenticação: os IDs de quem executa cada ação são enviados no corpo da requisição. Os dados iniciais são fictícios.
+Encaminhar problemas ao setor responsável pela categoria, permitindo que um técnico assuma, converse com o solicitante e registre a solução. O acesso é autenticado por JWT, com três perfis (`ADMIN`, `SOLICITANTE` e `TECNICO`); quem executa cada ação é sempre o usuário do token. Os dados iniciais são fictícios.
+
+**Início rápido:** `docker compose up --build` (seção 8), login com um dos usuários do seed (`senha123`) e a coleção [requisicoes.http](requisicoes.http) executada de cima a baixo (seção 9).
 
 ## 3. Tecnologias
 
@@ -99,6 +101,12 @@ Entidades não são serializadas nas respostas: toda conversão entre entidade e
 5. Autenticado sem permissão, o `JwtAccessDeniedHandler` responde **403**.
 
 Os dois handlers escrevem o mesmo `ErroResposta` em JSON do restante da API. O filtro não é `@Component` de propósito: o Spring Boot registraria qualquer bean `Filter` também como filtro de servlet, e ele rodaria duas vezes; a instância é criada na `SecurityConfig`. Só `/auth/**` é público; as regras por perfil estão na seção 7.
+
+### JWT e MapStruct em resumo
+
+**JWT.** No login, a API devolve um token assinado com HMAC-SHA256 (HS256). O token tem três partes separadas por ponto: cabeçalho, payload e assinatura. O payload leva `sub` (email do usuário), `perfil` (`ADMIN`, `SOLICITANTE` ou `TECNICO`), `iat` (emitido em) e `exp` (expira em). Ele é só codificado em Base64URL, não criptografado: qualquer um consegue ler, por isso **nunca** leva a senha. O que impede a falsificação é a assinatura, que só quem tem a chave consegue gerar. A chave fica na variável de ambiente `JWT_SECRET`, lida em `jwt.secret` no `application.properties` (no Docker, definida no `docker-compose.yml` ou no `.env`), e a validade em `JWT_EXPIRACAO_MS`. O código está em `auth/service/TokenService` (gera e valida) e `auth/security/JwtAuthenticationFilter` (lê o cabeçalho `Authorization: Bearer <token>` a cada requisição).
+
+**MapStruct.** As conversões entre entidade e DTO são interfaces `@Mapper` na pasta `mapper/` de cada funcionalidade: `setor/mapper/SetorMapper`, `categoria/mapper/CategoriaMapper`, `usuario/mapper/UsuarioMapper`, `chamado/mapper/ChamadoMapper` e `InteracaoMapper`, mais as normalizações de texto compartilhadas em `comum/mapper/TextoMapper`. O MapStruct é um *annotation processor*: na compilação ele gera as classes `*MapperImpl` em `target/generated-sources/annotations/`, com código Java comum (getters e setters), sem reflexão em tempo de execução. Com `componentModel = "spring"` cada implementação vira um bean injetado nos services, e `unmappedTargetPolicy = ERROR` faz a compilação falhar se algum campo do destino ficar sem mapeamento. Os `@Mapping(ignore = true)` deixam de fora o que o cliente não pode definir (id, senha, status, solicitante etc.), e as respostas achatam os relacionamentos (`categoriaNome`, `setorNome`, `solicitanteNome`), sem nunca expor a senha.
 
 ## 5. Entidades e relacionamentos
 
@@ -207,19 +215,62 @@ O detalhe retorna `{ "chamado": {...}, "interacoes": [...] }`. Interações são
 
 Pré-requisitos: Docker Engine e Docker Compose. Não é preciso Java, Maven ou PostgreSQL instalados na máquina.
 
+### Como subir o projeto
+
 ```bash
 git clone https://github.com/Nathan1227n/ifrn-sistema-chamados-api.git
 cd ifrn-sistema-chamados-api
-docker compose up
+docker compose up --build
 ```
 
-A primeira execução compila a aplicação, executa os testes unitários e de controller e baixa as imagens. O banco precisa ficar saudável antes de a API iniciar. Após o log `Started SistemaChamadosApplication`, consulte:
+A primeira execução baixa as imagens, compila a aplicação e executa os testes unitários e de controller dentro do build (se algum teste falhar, a imagem não é gerada). O serviço `api` só inicia depois que o healthcheck do PostgreSQL indica que o banco está pronto; na inicialização, o Flyway cria as tabelas e o seed. Após o log `Started SistemaChamadosApplication`, a API responde em **http://localhost:8080**. Não há página web na raiz `/`; use os endpoints da seção 7.
+
+- Em segundo plano: `docker compose up -d --build` (logs com `docker compose logs -f api`).
+- Recomeçar com o banco zerado (apaga os dados): `docker compose down -v && docker compose up --build`.
+- Sem internet na hora da apresentação: rode antes, com internet, `docker compose pull banco` e `docker compose build`. As imagens ficam no cache local e `docker compose up` passa a funcionar offline.
+
+### Credenciais do seed
+
+Todos os usuários iniciais usam a senha fictícia **`senha123`** (gravada como hash BCrypt pelas migrations; use-a só em desenvolvimento).
+
+| Perfil | Email | Senha | Observação |
+| --- | --- | --- | --- |
+| ADMIN | `admin@ifrn.edu.br` | `senha123` | Administrador (id 5) |
+| SOLICITANTE | `ana@ifrn.edu.br` | `senha123` | Ana Silva (id 1) |
+| SOLICITANTE | `bruno@ifrn.edu.br` | `senha123` | Bruno Souza (id 2) |
+| TECNICO | `carlos@ifrn.edu.br` | `senha123` | Carlos Lima, setor COTIC (id 3) |
+| TECNICO | `daniela@ifrn.edu.br` | `senha123` | Daniela Santos, setor Manutenção (id 4) |
+
+Novos solicitantes podem se cadastrar em `POST /auth/registrar`; técnicos e outros usuários são criados pelo ADMIN em `POST /usuarios`.
+
+### Fluxo de login
+
+1. Faça login e copie o `token` da resposta:
 
 ```bash
-curl http://localhost:8080/setores
+curl -s -X POST http://localhost:8080/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ana@ifrn.edu.br","senha":"senha123"}'
 ```
 
-Base da API: **http://localhost:8080**. Não há página web na raiz `/`; use os endpoints da tabela. Para reconstruir após mudar código: `docker compose up --build`. Para executar em segundo plano: `docker compose up -d --build`.
+```json
+{"token":"eyJhbGciOiJIUzI1NiJ9...","tipo":"Bearer","expiraEmSegundos":3600}
+```
+
+2. Envie o token no cabeçalho `Authorization: Bearer <token>` em todas as outras rotas:
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8080/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ana@ifrn.edu.br","senha":"senha123"}' | sed 's/.*"token":"\([^"]*\)".*/\1/')
+
+curl http://localhost:8080/categorias -H "Authorization: Bearer $TOKEN"   # 200
+curl -i http://localhost:8080/categorias                                  # 401, sem token
+```
+
+O token vale 1 hora (`JWT_EXPIRACAO_MS`). Depois disso, faça login de novo.
+
+### Configuração
 
 O Compose utiliza PostgreSQL 17 e volume persistente `dados_postgres`. O banco não publica uma porta no host. `docker compose down` encerra os serviços e mantém os dados. `docker compose down -v` apaga o banco local: use somente se quiser reiniciá-lo.
 
@@ -239,9 +290,28 @@ O banco deve existir; o Flyway cria as tabelas. `application.properties` não co
 
 ## 9. Exemplos de requisições
 
-O arquivo [requisicoes.http](requisicoes.http) contém todos os endpoints e cenários válidos e inválidos. Abra-o no cliente HTTP do IntelliJ IDEA ou em extensão compatível. Execute as criações antes das ações que usam seus IDs.
+A coleção de requisições percorre o fluxo inteiro e pode ser executada **de cima a baixo sem editar nada**: os tokens e os ids são guardados automaticamente em variáveis. Há duas versões com os mesmos passos:
 
-Faça login (`POST /auth/login`) e envie o token em todas as chamadas. Quem executa cada ação é o dono do token.
+- [requisicoes.http](requisicoes.http): cliente HTTP do IntelliJ IDEA (botão *Run All Requests in File*). O token é guardado por um script depois do login: `> {% client.global.set("tokenSolicitante", response.body.token); %}`, e usado como `Authorization: Bearer {{tokenSolicitante}}`.
+- [sistema-chamados.postman_collection.json](sistema-chamados.postman_collection.json): Postman (*Import* e depois *Run collection*). Cada login tem, na aba *Scripts > Post-response*, `pm.collectionVariables.set("tokenSolicitante", pm.response.json().token)`, e cada requisição confere o status esperado. Pela linha de comando: `npx newman run sistema-chamados.postman_collection.json`.
+
+No VS Code (extensão REST Client), que não executa esses scripts, use requisições nomeadas: `# @name loginSolicitante` antes do login e `Authorization: Bearer {{loginSolicitante.response.body.token}}` nas seguintes.
+
+Ordem do fluxo:
+
+1. Registrar um solicitante (`POST /auth/registrar`, 201).
+2. Login do solicitante, guardando o token.
+3. Abrir um chamado (201), guardando o id.
+4. Login do técnico do setor (Carlos, COTIC), guardando o token.
+5. Técnico assume (200).
+6. Interação do solicitante e do técnico (201).
+7. Técnico resolve (200) e o solicitante confere o histórico.
+8. Casos negados: sem token → **401**; token inválido → **401**; solicitante em `POST /setores` → **403**; outro solicitante vendo o chamado → **403**; login com senha errada → **401**.
+9. Extras: técnico de outro setor assumindo → **409**; cancelamento pelo dono; listagens por perfil; ações do ADMIN; validações 400 e 404.
+
+Ao repetir a coleção no mesmo banco, só o passo 1 muda: responde **409**, porque o email já está cadastrado. Os demais passos continuam funcionando, pois cada execução abre chamados novos.
+
+Exemplo do mesmo fluxo, requisição a requisição. Quem executa cada ação é o dono do token:
 
 ```http
 POST /chamados
