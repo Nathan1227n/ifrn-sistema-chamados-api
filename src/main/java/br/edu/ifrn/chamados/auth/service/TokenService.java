@@ -26,6 +26,10 @@ public class TokenService {
         this.expiracaoMs = expiracaoMs;
     }
 
+    public long getExpiracaoSegundos() {
+        return expiracaoMs / 1000;
+    }
+
     public String gerarToken(Usuario usuario) {
         Date agora = new Date();
         return Jwts.builder()
@@ -33,7 +37,7 @@ public class TokenService {
                 .claim("perfil", usuario.getTipo().name())
                 .issuedAt(agora)
                 .expiration(new Date(agora.getTime() + expiracaoMs))
-                .signWith(chave)
+                .signWith(chave, Jwts.SIG.HS256)
                 .compact();
     }
 
