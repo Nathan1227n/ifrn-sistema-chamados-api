@@ -14,18 +14,59 @@ Java 21, Maven, Spring Boot 4.1.2, Spring MVC, Spring Data JPA, Bean Validation,
 
 ## 4. Arquitetura em camadas
 
-Código em `src/main/java/br/edu/ifrn/chamados`:
+O código fica em `src/main/java/br/edu/ifrn/chamados` e é **organizado por funcionalidade**: cada assunto do domínio (`setor`, `categoria`, `usuario`, `chamado`) tem sua própria pasta e, dentro dela, as camadas `controller`, `dto`, `model`, `repository` e `service`. Assim, tudo o que pertence a uma funcionalidade fica junto, e cada camada continua isolada em um pacote próprio. O que é compartilhado entre funcionalidades fica em `comum`, e a configuração da aplicação fica em `config`.
 
-| Pacote | Responsabilidade |
+```text
+br/edu/ifrn/chamados/
+├── SistemaChamadosApplication.java
+├── config/                 ConfiguracaoWeb
+├── comum/
+│   ├── exception/          ErroResposta, RecursoNaoEncontradoException,
+│   │                       RegraNegocioException, TratadorGlobalException
+│   ├── paginacao/          PaginaResposta, Paginacao
+│   └── specification/      Filtros
+├── setor/
+│   ├── controller/         SetorController
+│   ├── dto/                SetorEntrada, SetorResposta
+│   ├── model/              Setor
+│   ├── repository/         SetorRepository
+│   └── service/            SetorService
+├── categoria/
+│   ├── controller/         CategoriaController
+│   ├── dto/                CategoriaEntrada, CategoriaResposta
+│   ├── model/              Categoria
+│   ├── repository/         CategoriaRepository
+│   └── service/            CategoriaService
+├── usuario/
+│   ├── controller/         UsuarioController
+│   ├── dto/                UsuarioEntrada, UsuarioResposta
+│   ├── model/              Usuario, TipoUsuario
+│   ├── repository/         UsuarioRepository
+│   └── service/            UsuarioService
+└── chamado/
+    ├── controller/         ChamadoController
+    ├── dto/                ChamadoEntrada, ChamadoResumo, ChamadoDetalhe,
+    │                       ChamadoFiltro, AssumirEntrada, ResolverEntrada,
+    │                       CancelarEntrada, InteracaoEntrada, InteracaoResposta
+    ├── model/              Chamado, Interacao, Prioridade, StatusChamado
+    ├── repository/         ChamadoRepository, InteracaoRepository
+    ├── service/            ChamadoService
+    └── specification/      ChamadoSpecification
+```
+
+| Camada | Responsabilidade |
 | --- | --- |
 | `controller` | Rotas HTTP, validação de entrada e códigos de resposta |
-| `dto` | Contratos de entrada, resposta e paginação |
+| `dto` | Contratos de entrada e resposta |
 | `service` | Regras de negócio e transações |
 | `repository` | Persistência com Spring Data JPA |
-| `model` / `enums` | Entidades, relacionamentos e valores permitidos |
-| `specification` | Filtros opcionais e combináveis |
-| `exception` | Exceções próprias e tratamento uniforme de erros |
+| `model` | Entidades, relacionamentos e enums da funcionalidade |
+| `specification` | Filtros opcionais e combináveis (`Filtros` genéricos em `comum`, `ChamadoSpecification` em `chamado`) |
+| `comum/exception` | Exceções próprias e tratamento uniforme de erros |
+| `comum/paginacao` | Resposta paginada e validação de ordenação/tamanho de página |
 | `config` | Validação dos parâmetros de paginação |
+
+Os enums ficam no `model` da funcionalidade a que pertencem. `Interacao` fica em `chamado` porque só existe ligada a um chamado. Os testes em `src/test/java` espelham a mesma estrutura.
 
 Entidades não são serializadas nas respostas. Operações de escrita são transacionais. Alterações de estado do chamado e novas interações usam bloqueio pessimista na linha do chamado, evitando que duas ações simultâneas executem transições incompatíveis.
 
