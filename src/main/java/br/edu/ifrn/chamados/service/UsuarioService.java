@@ -11,6 +11,7 @@ import br.edu.ifrn.chamados.enums.TipoUsuario;
 import br.edu.ifrn.chamados.model.Usuario;
 import br.edu.ifrn.chamados.repository.ChamadoRepository;
 import br.edu.ifrn.chamados.repository.UsuarioRepository;
+import br.edu.ifrn.chamados.setor.service.SetorService;
 import java.util.Locale;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;

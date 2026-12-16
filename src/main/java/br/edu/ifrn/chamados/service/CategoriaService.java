@@ -10,6 +10,7 @@ import br.edu.ifrn.chamados.dto.CategoriaResposta;
 import br.edu.ifrn.chamados.model.Categoria;
 import br.edu.ifrn.chamados.repository.CategoriaRepository;
 import br.edu.ifrn.chamados.repository.ChamadoRepository;
+import br.edu.ifrn.chamados.setor.service.SetorService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;

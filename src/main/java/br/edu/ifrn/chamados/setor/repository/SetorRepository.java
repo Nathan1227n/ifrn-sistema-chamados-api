@@ -1,6 +1,6 @@
-package br.edu.ifrn.chamados.repository;
+package br.edu.ifrn.chamados.setor.repository;
 
-import br.edu.ifrn.chamados.model.Setor;
+import br.edu.ifrn.chamados.setor.model.Setor;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 

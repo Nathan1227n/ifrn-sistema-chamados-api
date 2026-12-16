@@ -1,10 +1,10 @@
-package br.edu.ifrn.chamados.controller;
+package br.edu.ifrn.chamados.setor.controller;
 
 import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
 import br.edu.ifrn.chamados.dto.CategoriaResposta;
-import br.edu.ifrn.chamados.dto.SetorEntrada;
-import br.edu.ifrn.chamados.dto.SetorResposta;
-import br.edu.ifrn.chamados.service.SetorService;
+import br.edu.ifrn.chamados.setor.dto.SetorEntrada;
+import br.edu.ifrn.chamados.setor.dto.SetorResposta;
+import br.edu.ifrn.chamados.setor.service.SetorService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.net.URI;

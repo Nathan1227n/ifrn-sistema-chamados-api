@@ -1,6 +1,6 @@
-package br.edu.ifrn.chamados.dto;
+package br.edu.ifrn.chamados.setor.dto;
 
-import br.edu.ifrn.chamados.model.Setor;
+import br.edu.ifrn.chamados.setor.model.Setor;
 
 public record SetorResposta(Long id, String nome, String sigla) {
     public static SetorResposta de(Setor entidade) {

@@ -1,6 +1,7 @@
 package br.edu.ifrn.chamados.dto;
 
 import br.edu.ifrn.chamados.model.Categoria;
+import br.edu.ifrn.chamados.setor.dto.SetorResposta;
 
 public record CategoriaResposta(Long id, String nome, String descricao, SetorResposta setor) {
     public static CategoriaResposta de(Categoria entidade) {
