@@ -51,10 +51,6 @@ public class ChamadoController {
         return chamados.buscar(id, usuario);
     }
 
-    /**
-     * O controller só repassa o usuário logado ({@code @AuthenticationPrincipal}, lido do SecurityContextHolder
-     * preenchido pelo filtro JWT). O perfil é conferido aqui; dono do recurso e técnico atribuído, no service.
-     */
     @PreAuthorize("hasRole('TECNICO')")
     @PatchMapping("/{id}/assumir")
     public ChamadoResponse assumir(@PathVariable @Positive Long id, @AuthenticationPrincipal Usuario usuario) {

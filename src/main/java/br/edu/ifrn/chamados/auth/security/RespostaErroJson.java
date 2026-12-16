@@ -13,9 +13,8 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Escreve um {@link ErroResposta} em JSON direto na resposta. Usado pelos handlers de 401 e 403,
- * que rodam na cadeia de filtros, antes do {@code DispatcherServlet}, onde o
- * {@code TratadorGlobalException} não alcança.
+ * Usado pelos handlers de 401 e 403, que rodam na cadeia de filtros, antes do {@code DispatcherServlet}:
+ * ali o {@code TratadorGlobalException} não alcança.
  */
 @Component
 @RequiredArgsConstructor

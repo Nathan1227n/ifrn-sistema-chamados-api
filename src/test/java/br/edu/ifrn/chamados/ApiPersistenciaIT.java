@@ -33,10 +33,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("integracao")
 /**
- * Foco em persistência; as regras de acesso ficam em AutorizacaoIT e ChamadosUsuarioAutenticadoIT. Rotas de
- * cadastro usam um usuário fictício com os três perfis; as de chamados usam usuários reais do seed
- * ({@link #como(Long)}), porque o service recebe o usuário logado. Ids do seed: 1 e 2 solicitantes,
- * 3 técnico da COTIC, 4 técnica da Manutenção, 5 admin.
+ * Persistência com PostgreSQL real; as regras de acesso ficam em AutorizacaoIT e ChamadosUsuarioAutenticadoIT.
+ * Ids do seed: 1 e 2 solicitantes, 3 técnico da COTIC, 4 técnica da Manutenção, 5 admin.
  */
 @Transactional
 @WithMockUser(roles = {"ADMIN", "SOLICITANTE", "TECNICO"})

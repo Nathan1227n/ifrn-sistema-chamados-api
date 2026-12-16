@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Cadastro e login com o banco real e os usuários do seed (senha senha123). Sem token em nenhuma chamada. */
+/** Cadastro e login com o banco real e os usuários do seed (senha senha123). */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("integracao")

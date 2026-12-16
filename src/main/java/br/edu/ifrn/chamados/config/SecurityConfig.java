@@ -22,12 +22,8 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
- * API stateless: sem sessão e sem cookie, cada requisição traz o JWT no cabeçalho {@code Authorization}.
- * Por isso o CSRF, que depende de o navegador mandar cookies sozinho, pode ser desabilitado.
- *
- * <p>Autorização em duas camadas: regras por URL aqui, no filtro, antes de chegar ao controller; e
- * {@code @PreAuthorize} nos métodos (habilitado por {@code @EnableMethodSecurity}), via proxy AOP.
- * {@code hasRole("X")} procura a authority {@code ROLE_X}, que vem de {@code Usuario.getAuthorities()}.
+ * API stateless: sem sessão nem cookie, o JWT vai no cabeçalho {@code Authorization}. Por isso o CSRF,
+ * que depende de cookies enviados pelo navegador, fica desabilitado.
  */
 @Configuration
 @EnableMethodSecurity
@@ -56,10 +52,8 @@ public class SecurityConfig {
     }
 
     /**
-     * Provider do login. Por padrão o Spring confere {@code isEnabled()} antes da senha, então um usuário
-     * desativado receberia "desativado" com qualquer senha, revelando que o email existe. Aqui a senha
-     * é conferida primeiro e só depois o usuário ativo: quem errar a senha recebe sempre a mesma
-     * {@code BadCredentialsException}. Email inexistente também vira {@code BadCredentialsException}.
+     * Por padrão o Spring confere {@code isEnabled()} antes da senha, o que revelaria que uma conta
+     * desativada existe. Aqui a senha vem primeiro: quem erra recebe sempre o mesmo 401.
      */
     @Bean
     public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService,
@@ -75,7 +69,6 @@ public class SecurityConfig {
         return provider;
     }
 
-    /** Usado no login: delega ao provider acima (UserDetailsService + PasswordEncoder.matches). */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuracao) throws Exception {
         return configuracao.getAuthenticationManager();

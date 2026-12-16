@@ -62,13 +62,11 @@ public class Usuario implements UserDetails {
         return senha;
     }
 
-    /** {@code hasRole("ADMIN")} procura a authority {@code ROLE_ADMIN}. */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority("ROLE_" + tipo.name()));
     }
 
-    /** Usuário desativado (por exemplo, técnico desligado) não consegue entrar. */
     @Override
     public boolean isEnabled() {
         return ativo;

@@ -77,9 +77,8 @@ public class UsuarioService {
     }
 
     /**
-     * Técnicos são desativados em vez de apagados, para preservar o histórico dos chamados. O técnico
-     * desativado não consegue logar, e um token que ele já tenha deixa de valer (o filtro JWT confere
-     * {@code isEnabled()} a cada requisição). Desativar de novo é idempotente.
+     * Desativa em vez de apagar, para preservar o histórico dos chamados. O filtro JWT confere
+     * {@code isEnabled()} a cada requisição, então tokens já emitidos também deixam de valer.
      */
     @Transactional
     public UsuarioResponse desativar(Long id) {

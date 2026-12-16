@@ -14,7 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Critérios de aceite da autorização com tokens reais, obtidos pelo login dos usuários do seed. */
+/** Autorização por perfil com tokens reais, obtidos pelo login dos usuários do seed. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("integracao")

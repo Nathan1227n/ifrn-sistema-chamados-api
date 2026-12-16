@@ -21,10 +21,7 @@ public interface UsuarioMapper {
 
     List<UsuarioResponse> toResponseList(List<Usuario> usuarios);
 
-    /**
-     * O setor é buscado pelo service a partir de {@code setorId}, e a senha é gravada
-     * pelo service já codificada com BCrypt. {@code ativo} não é definido pelo cliente; {@code authorities} vem do tipo (UserDetails).
-     */
+    /** Setor e senha (já em BCrypt) são definidos pelo service; {@code ativo} não vem do cliente. */
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "setor", ignore = true)
     @Mapping(target = "senha", ignore = true)

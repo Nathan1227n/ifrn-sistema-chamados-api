@@ -21,20 +21,12 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final TokenService tokenService;
 
-    /**
-     * Força {@code SOLICITANTE} e sem setor, e reaproveita o cadastro do {@link UsuarioService}:
-     * mesma checagem de email duplicado (409), normalização dos campos e senha em BCrypt.
-     */
+    /** Sempre SOLICITANTE, sem setor; reaproveita as validações do {@link UsuarioService}. */
     public UsuarioResponse registrar(RegistrarRequest entrada) {
         return usuarioService.criar(new UsuarioRequest(entrada.nome(), entrada.email(), entrada.matricula(),
                 entrada.senha(), TipoUsuario.SOLICITANTE, null));
     }
 
-    /**
-     * O {@link AuthenticationManager} carrega o usuário pelo {@code UserDetailsService}, compara a senha
-     * com {@code PasswordEncoder.matches} e confere {@code isEnabled()}. Falhas viram
-     * {@code BadCredentialsException} (401) ou {@code DisabledException} (403) no tratador global.
-     */
     public TokenResponse login(LoginRequest entrada) {
         Authentication autenticacao = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(entrada.email(), entrada.senha()));

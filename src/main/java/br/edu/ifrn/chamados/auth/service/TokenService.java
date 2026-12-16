@@ -11,10 +11,7 @@ import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/**
- * Emite e valida o JWT (HS256). O payload é só Base64URL, não é criptografado:
- * nunca coloque senha ou outro dado sensível nos claims.
- */
+/** O payload do JWT não é criptografado: nunca colocar senha ou outro dado sensível nos claims. */
 @Service
 public class TokenService {
     private final SecretKey chave;
