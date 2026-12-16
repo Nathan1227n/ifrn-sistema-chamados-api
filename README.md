@@ -81,7 +81,7 @@ Entidades não são serializadas nas respostas: toda conversão entre entidade e
 
 - **Setor**: nome, sigla única; possui categorias e técnicos.
 - **Categoria**: nome, descrição e setor obrigatório; possui chamados.
-- **Usuario**: nome, email único, matrícula, tipo e setor. Técnicos exigem setor válido; solicitantes podem não possuir setor.
+- **Usuario**: nome, email único, matrícula, senha, tipo (`ADMIN`, `SOLICITANTE` ou `TECNICO`), setor e indicador `ativo`. Técnicos exigem setor válido; solicitantes e administradores podem não possuir setor. A senha (8 a 72 caracteres) é obrigatória ao criar e ao atualizar, é gravada como hash BCrypt e nunca aparece nas respostas. `ativo` existe para desativar técnicos sem apagá-los, preservando o histórico dos chamados.
 - **Chamado**: título, descrição, local, prioridade, status, datas e solução; possui solicitante, categoria, técnico opcional e interações.
 - **Interacao**: texto, data/hora, chamado e autor obrigatórios.
 
@@ -95,6 +95,9 @@ Dados iniciais de um banco novo:
 | Categorias | 1: Redes e Internet; 2: Equipamentos de TI (COTIC); 3: Infraestrutura; 4: Instalações Elétricas (Manutenção) |
 | Solicitantes | 1: Ana Silva; 2: Bruno Souza |
 | Técnicos | 3: Carlos Lima (COTIC); 4: Daniela Santos (Manutenção) |
+| Administrador | 5: Administrador (`admin@ifrn.edu.br`, matrícula `ADMIN001`) |
+
+Todos os usuários iniciais usam a senha fictícia `senha123`, gravada como hash BCrypt pelas migrations. Use-a somente em desenvolvimento.
 
 ## 6. Regras de negócio
 
@@ -255,7 +258,7 @@ Todos seguem o contrato abaixo, sem detalhes internos ou stack trace:
 
 ## 12. Flyway e migrations
 
-`V1__criar_tabelas.sql` cria as cinco tabelas, constraints, índices e chaves estrangeiras. `V2__inserir_dados_iniciais.sql` cadastra 2 setores, 4 categorias e 4 usuários. Os arquivos iniciais estavam vazios e sem implementação de esquema no repositório inspecionado.
+`V1__criar_tabelas.sql` cria as cinco tabelas, constraints, índices e chaves estrangeiras. `V2__inserir_dados_iniciais.sql` cadastra 2 setores, 4 categorias e 4 usuários. `V3__adicionar_autenticacao_usuarios.sql` adiciona `senha` e `ativo` a `usuarios`, troca a constraint do tipo (`usuarios_tipo_check`, nome gerado pelo PostgreSQL na V1) por `ck_usuarios_tipo` aceitando `ADMIN` e preenche as senhas BCrypt antes de tornar a coluna obrigatória. `V4__inserir_admin.sql` cria o administrador inicial. Os arquivos iniciais estavam vazios e sem implementação de esquema no repositório inspecionado.
 
 O Flyway executa migrations pendentes na inicialização. A tabela **flyway_schema_history** registra versão, descrição, data de instalação, execução bem-sucedida e **checksum** (uma assinatura do conteúdo da migration). Se o conteúdo de uma migration já aplicada mudar, seu checksum diverge e a validação do Flyway impede a inicialização.
 

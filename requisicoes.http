@@ -56,7 +56,7 @@ DELETE {{baseUrl}}/setores/{{setorNovoId}}
 POST {{baseUrl}}/usuarios
 Content-Type: application/json
 
-{"nome":"Eva Santos","email":"eva@ifrn.edu.br","matricula":"20260005","tipo":"SOLICITANTE"}
+{"nome":"Eva Santos","email":"eva@ifrn.edu.br","matricula":"20260005","senha":"senha123","tipo":"SOLICITANTE"}
 
 > {% client.global.set("usuarioNovoId", response.body.id); %}
 
@@ -64,7 +64,7 @@ Content-Type: application/json
 POST {{baseUrl}}/usuarios
 Content-Type: application/json
 
-{"nome":"Felipe Alves","email":"felipe@ifrn.edu.br","matricula":"20260006","tipo":"TECNICO","setorId":1}
+{"nome":"Felipe Alves","email":"felipe@ifrn.edu.br","matricula":"20260006","senha":"senha123","tipo":"TECNICO","setorId":1}
 
 ### Listar usuários com filtros — 200
 GET {{baseUrl}}/usuarios?nome=car&tipo=TECNICO&setorId=1&page=0&size=10&sort=nome,asc
@@ -76,19 +76,19 @@ GET {{baseUrl}}/usuarios/{{usuarioNovoId}}
 PUT {{baseUrl}}/usuarios/{{usuarioNovoId}}
 Content-Type: application/json
 
-{"nome":"Eva Santos Lima","email":"eva@ifrn.edu.br","matricula":"20260005","tipo":"SOLICITANTE"}
+{"nome":"Eva Santos Lima","email":"eva@ifrn.edu.br","matricula":"20260005","senha":"senha123","tipo":"SOLICITANTE"}
 
 ### Email duplicado, mesmo com maiúsculas — 409
 POST {{baseUrl}}/usuarios
 Content-Type: application/json
 
-{"nome":"Outra Ana","email":"ANA@ifrn.edu.br","matricula":"20269999","tipo":"SOLICITANTE"}
+{"nome":"Outra Ana","email":"ANA@ifrn.edu.br","matricula":"20269999","senha":"senha123","tipo":"SOLICITANTE"}
 
 ### Técnico sem setor — 409
 POST {{baseUrl}}/usuarios
 Content-Type: application/json
 
-{"nome":"Técnico","email":"tecnico@ifrn.edu.br","matricula":"20269998","tipo":"TECNICO"}
+{"nome":"Técnico","email":"tecnico@ifrn.edu.br","matricula":"20269998","senha":"senha123","tipo":"TECNICO"}
 
 ### Abrir chamado de equipamento de TI — 201
 POST {{baseUrl}}/chamados
@@ -227,7 +227,7 @@ Content-Type: application/json
 POST {{baseUrl}}/usuarios
 Content-Type: application/json
 
-{"nome":"","email":"email-invalido","matricula":"","tipo":"SOLICITANTE"}
+{"nome":"","email":"email-invalido","matricula":"","senha":"senha123","tipo":"SOLICITANTE"}
 
 ### Enum inválido — 400
 GET {{baseUrl}}/chamados?status=FECHADO
