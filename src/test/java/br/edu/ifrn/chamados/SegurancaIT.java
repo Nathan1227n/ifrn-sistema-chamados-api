@@ -15,7 +15,7 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Critérios de aceite da segurança, com token real e usuário carregado do banco. */
+/** Autenticação JWT com token real e usuário carregado do banco. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("integracao")

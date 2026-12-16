@@ -33,16 +33,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Quem executa cada ação é o usuário autenticado (vindo do token), nunca um id enviado pelo cliente.
+ * Quem executa cada ação é sempre o usuário autenticado, nunca um id enviado pelo cliente.
  *
- * <p>Códigos de erro: <b>403</b> ({@link AccessDeniedException}) quando o chamado "não é seu" (solicitante
- * que não é o dono, técnico de outro setor, quem não é o técnico atribuído ou não participa do chamado),
- * conferido antes do status, para não revelar nada do chamado a quem não tem acesso; <b>409</b>
- * ({@link RegraNegocioException}) para regras de negócio: status inválido, solução vazia e, como na v1,
- * técnico de outro setor tentando assumir.
+ * <p>403 quando o chamado não pertence ao usuário, conferido antes do status para não revelar nada do
+ * chamado; 409 para regras de negócio (transição inválida, solução vazia, técnico de outro setor assumindo).
  *
- * <p>O usuário logado chega desligado da sessão do JPA (foi carregado no filtro JWT). Quando ele vira
- * relacionamento de uma entidade, é buscado de novo pelo id dentro da transação.
+ * <p>O usuário autenticado chega desanexado da sessão do JPA; quando vira relacionamento de uma
+ * entidade, é buscado de novo pelo id dentro da transação.
  */
 @Service
 @RequiredArgsConstructor
@@ -146,7 +143,6 @@ public class ChamadoService {
         if (tecnico.getTipo() != TipoUsuario.TECNICO) {
             throw new RegraNegocioException("Somente técnicos podem assumir chamados");
         }
-        // Regra que impede o técnico de outro setor de assumir: a categoria do chamado define o setor.
         if (tecnico.getSetor() == null
                 || !tecnico.getSetor().getId().equals(chamado.getCategoria().getSetor().getId())) {
             throw new RegraNegocioException("Técnico não pertence ao setor responsável");

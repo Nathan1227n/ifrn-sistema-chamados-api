@@ -17,12 +17,10 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Lê {@code Authorization: Bearer <token>}, valida o token e, se ele for válido e o usuário estiver
- * ativo, coloca a autenticação no {@link SecurityContextHolder}. Sem token ou com token inválido,
- * apenas segue a cadeia: a regra {@code authenticated()} barra a requisição e o entry point responde 401.
+ * Sem token ou com token inválido, apenas segue a cadeia sem autenticar; quem responde 401 é o entry point.
  *
- * <p>Não é {@code @Component} de propósito: o Spring Boot registraria qualquer bean {@code Filter}
- * também como filtro de servlet, e ele rodaria duas vezes. A instância é criada na {@code SecurityConfig}.
+ * <p>Não é {@code @Component} de propósito: o Spring Boot registraria o bean também como filtro de
+ * servlet e ele rodaria duas vezes. A instância é criada na {@code SecurityConfig}.
  */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String PREFIXO = "Bearer ";
@@ -55,7 +53,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             autenticacao.setDetails(new WebAuthenticationDetailsSource().buildDetails(requisicao));
             SecurityContextHolder.getContext().setAuthentication(autenticacao);
         } catch (TokenInvalidoException | UsernameNotFoundException e) {
-            // Não autentica; o entry point responde 401 se a rota exigir login.
         }
     }
 }

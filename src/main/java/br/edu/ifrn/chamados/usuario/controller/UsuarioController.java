@@ -45,7 +45,7 @@ public class UsuarioController {
         return usuarios.listar(nome, tipo, setorId, pagina);
     }
 
-    /** Qualquer autenticado: dados do usuário logado (liberado na SecurityConfig antes da regra de ADMIN). */
+    /** Liberado a qualquer autenticado na SecurityConfig, antes da regra que reserva /usuarios ao ADMIN. */
     @GetMapping("/me")
     public UsuarioResponse eu(@AuthenticationPrincipal Usuario usuario) {
         return usuarios.buscar(usuario.getId());

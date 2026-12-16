@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * Critérios de aceite da #16 com tokens reais: quem executa é o usuário do token, nunca um id do corpo.
+ * Quem executa é o usuário do token, nunca um id do corpo.
  * Seed: Ana e Bruno solicitantes, Carlos técnico da COTIC (setor 1), Daniela técnica da Manutenção (setor 2).
  * Categorias 1 e 2 são da COTIC; 3 e 4, da Manutenção.
  */

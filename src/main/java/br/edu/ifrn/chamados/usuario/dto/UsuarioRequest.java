@@ -9,10 +9,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.groups.Default;
 
-/**
- * {@code senha} é obrigatória no cadastro (grupo {@link Criacao}) e opcional na edição: no PUT, ausente
- * ou vazia mantém a senha atual. Quando informada, precisa ter de 8 a 72 caracteres (limite do BCrypt).
- */
+/** {@code senha} é obrigatória só no cadastro (grupo {@link Criacao}); na edição, ausente mantém a atual. */
 public record UsuarioRequest(
         @NotBlank @Size(max = 120) String nome,
         @NotBlank @Email @Size(max = 254) String email,

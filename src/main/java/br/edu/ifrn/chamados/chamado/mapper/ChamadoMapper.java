@@ -26,14 +26,10 @@ public interface ChamadoMapper {
 
     List<ChamadoResponse> toResponseList(List<Chamado> chamados);
 
-    /** {@code interacoes} é convertido pelo {@link InteracaoMapper#toResponseList(List)}. */
     @Mapping(target = "chamado", source = ".")
     ChamadoDetalheResponse toDetalheResponse(Chamado chamado);
 
-    /**
-     * Só copia o que o cliente pode definir. Status, datas, solução e os relacionamentos
-     * são regra de negócio e ficam com o service.
-     */
+    /** Só copia o que o cliente define; status, datas, solução e relacionamentos ficam com o service. */
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "dataAbertura", ignore = true)

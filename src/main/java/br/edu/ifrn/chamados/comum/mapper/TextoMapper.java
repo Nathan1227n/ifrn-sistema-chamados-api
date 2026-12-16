@@ -3,11 +3,7 @@ package br.edu.ifrn.chamados.comum.mapper;
 import java.util.Locale;
 import org.mapstruct.Named;
 
-/**
- * Normalizações de texto reaproveitadas pelos mappers via {@code qualifiedByName}.
- * Os services usam os mesmos métodos quando precisam do valor normalizado antes do
- * mapeamento (ex.: checar se a sigla ou o email já existem).
- */
+/** Usado pelos mappers e pelos services, que precisam do valor normalizado para checar duplicidade. */
 public final class TextoMapper {
     private TextoMapper() {
     }

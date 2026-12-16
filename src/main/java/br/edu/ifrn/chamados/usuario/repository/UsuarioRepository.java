@@ -10,10 +10,7 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
     boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
     boolean existsBySetorId(Long setorId);
 
-    /**
-     * Usado na autenticação. Traz o setor junto porque ele é LAZY e, com open-in-view=false,
-     * o usuário fica desligado da sessão depois da consulta (evita LazyInitializationException).
-     */
+    /** Traz o setor junto: ele é LAZY e, com open-in-view=false, seria lido fora da sessão. */
     @EntityGraph(attributePaths = "setor")
     Optional<Usuario> findByEmailIgnoreCase(String email);
 }
