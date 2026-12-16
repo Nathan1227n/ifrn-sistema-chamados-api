@@ -22,6 +22,8 @@ br/edu/ifrn/chamados/
 ├── config/                 ConfiguracaoWeb, SecurityConfig
 ├── auth/
 │   ├── exception/          TokenInvalidoException
+│   ├── security/           JwtAuthenticationFilter, JwtAuthenticationEntryPoint,
+│   │                       JwtAccessDeniedHandler, RespostaErroJson
 │   └── service/            TokenService
 ├── comum/
 │   ├── exception/          ErroResposta, RecursoNaoEncontradoException,
@@ -74,16 +76,25 @@ br/edu/ifrn/chamados/
 | `comum/exception` | Exceções próprias e tratamento uniforme de erros |
 | `comum/mapper` | Normalizações de texto (`aparar`, `maiusculo`, `minusculo`) usadas pelos mappers |
 | `comum/paginacao` | Resposta paginada e validação de ordenação/tamanho de página |
-| `auth` | Emissão e validação do token JWT |
+| `auth` | Emissão e validação do token JWT, filtro JWT e respostas 401/403 |
 | `config` | Validação dos parâmetros de paginação e configuração do Spring Security |
 
 Os enums ficam no `model` da funcionalidade a que pertencem. `Interacao` fica em `chamado` porque só existe ligada a um chamado. Os testes em `src/test/java` espelham a mesma estrutura.
 
 Entidades não são serializadas nas respostas: toda conversão entre entidade e DTO é feita pelos mappers MapStruct (`@Mapper(componentModel = "spring")`), cuja implementação é gerada na compilação em `target/generated-sources/annotations/`. Os mappers só copiam o que o cliente pode definir; status, datas, solicitante, técnico e demais campos de regra de negócio são preenchidos pelo service. Operações de escrita são transacionais. Alterações de estado do chamado e novas interações usam bloqueio pessimista na linha do chamado, evitando que duas ações simultâneas executem transições incompatíveis.
 
-**Autenticação (base).** `Usuario` implementa `UserDetails`: o *username* é o email, a senha é o hash BCrypt, a authority é `ROLE_` + tipo (`ROLE_ADMIN`, `ROLE_SOLICITANTE`, `ROLE_TECNICO`) e `isEnabled()` reflete `ativo`, de modo que usuário desativado não entra. `UsuarioDetailsService` carrega o usuário com `findByEmailIgnoreCase`, que usa `@EntityGraph` para trazer o setor junto: o setor é LAZY e, com `open-in-view=false`, acessá-lo depois da consulta lançaria `LazyInitializationException`. Por enquanto `SecurityConfig` libera todas as rotas (CSRF desabilitado) e expõe o `PasswordEncoder` BCrypt; as regras de acesso com JWT entram em seguida.
+**Autenticação (base).** `Usuario` implementa `UserDetails`: o *username* é o email, a senha é o hash BCrypt, a authority é `ROLE_` + tipo (`ROLE_ADMIN`, `ROLE_SOLICITANTE`, `ROLE_TECNICO`) e `isEnabled()` reflete `ativo`, de modo que usuário desativado não entra. `UsuarioDetailsService` carrega o usuário com `findByEmailIgnoreCase`, que usa `@EntityGraph` para trazer o setor junto: o setor é LAZY e, com `open-in-view=false`, acessá-lo depois da consulta lançaria `LazyInitializationException`. `SecurityConfig` expõe o `PasswordEncoder` BCrypt e o `AuthenticationManager` usado no login.
 
 **Token JWT.** `TokenService.gerarToken` emite um JWT HS256 com `sub` (email), `perfil` (tipo do usuário), `iat` e `exp`; `extrairEmail` valida assinatura e expiração e lança `TokenInvalidoException` se o token for malformado, adulterado, assinado com outra chave ou expirado. O payload é apenas Base64URL, não criptografado, por isso nunca leva a senha. A chave vem de `JWT_SECRET` (mínimo de 32 caracteres, sem valor padrão no `application.properties`) e a validade de `JWT_EXPIRACAO_MS` (padrão de 1 hora).
+
+**Como uma requisição passa pela segurança.** A API é *stateless* (`SessionCreationPolicy.STATELESS`): não há sessão nem cookie, e cada requisição traz `Authorization: Bearer <token>`. Por isso o CSRF, que depende de o navegador enviar cookies sozinho, fica desabilitado.
+1. A requisição entra na `SecurityFilterChain`.
+2. `JwtAuthenticationFilter` (`OncePerRequestFilter`) lê o cabeçalho `Authorization`.
+3. Se o token for válido e o usuário estiver ativo, o filtro carrega o usuário pelo `UserDetailsService` e coloca a autenticação no `SecurityContextHolder`.
+4. Sem token, ou com token inválido ou expirado, o filtro não autentica e segue adiante; a regra `authenticated()` barra a requisição e o `JwtAuthenticationEntryPoint` responde **401**.
+5. Autenticado sem permissão, o `JwtAccessDeniedHandler` responde **403**.
+
+Os dois handlers escrevem o mesmo `ErroResposta` em JSON do restante da API. O filtro não é `@Component` de propósito: o Spring Boot registraria qualquer bean `Filter` também como filtro de servlet, e ele rodaria duas vezes; a instância é criada na `SecurityConfig`. Hoje só `/auth/**` é público; as regras por perfil entram depois.
 
 ## 5. Entidades e relacionamentos
 
@@ -121,6 +132,8 @@ Todos os usuários iniciais usam a senha fictícia `senha123`, gravada como hash
 Transições exclusivas: `ABERTO → EM_ATENDIMENTO → RESOLVIDO` e `ABERTO → CANCELADO`. Violações de negócio retornam **409**, inclusive tentativa de resolver sem solução; formatos e tamanhos inválidos retornam **400**.
 
 ## 7. Endpoints
+
+Todas as rotas abaixo exigem `Authorization: Bearer <token>`; sem token válido a resposta é **401**. Apenas `/auth/**` é público.
 
 | Método | Caminho | Ação |
 | --- | --- | --- |
@@ -250,6 +263,8 @@ Campos de ordenação: setores (`id`, `nome`, `sigla`); categorias (`id`, `nome`
 - **201**: criação, abertura e interação; inclui `Location`.
 - **204**: exclusão sem corpo.
 - **400**: Bean Validation, JSON malformado, enum/parâmetro inválido.
+- **401**: token ausente, inválido ou expirado; credenciais inválidas ou usuário desativado.
+- **403**: autenticado, mas sem permissão para o recurso.
 - **404**: recurso inexistente.
 - **409**: regras de negócio, email/sigla duplicados e conflitos de integridade.
 - **405/415**: método ou tipo de conteúdo não suportado; **500**: falha inesperada com mensagem genérica.

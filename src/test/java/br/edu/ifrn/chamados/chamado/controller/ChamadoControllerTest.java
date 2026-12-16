@@ -1,5 +1,9 @@
 package br.edu.ifrn.chamados.chamado.controller;
 
+import br.edu.ifrn.chamados.auth.security.JwtAccessDeniedHandler;
+import br.edu.ifrn.chamados.auth.security.JwtAuthenticationEntryPoint;
+import br.edu.ifrn.chamados.auth.security.RespostaErroJson;
+import br.edu.ifrn.chamados.auth.service.TokenService;
 import br.edu.ifrn.chamados.chamado.service.ChamadoService;
 import br.edu.ifrn.chamados.comum.exception.RecursoNaoEncontradoException;
 import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
@@ -10,6 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.test.context.support.WithMockUser;
+import br.edu.ifrn.chamados.usuario.service.UsuarioDetailsService;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.http.MediaType;
@@ -19,10 +25,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ChamadoController.class)
-@Import({TratadorGlobalException.class, ConfiguracaoWeb.class, SecurityConfig.class})
+@Import({TratadorGlobalException.class, ConfiguracaoWeb.class, SecurityConfig.class, RespostaErroJson.class,
+        JwtAuthenticationEntryPoint.class, JwtAccessDeniedHandler.class})
+@WithMockUser
 class ChamadoControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean ChamadoService servico;
+    @MockitoBean TokenService tokenService;
+    @MockitoBean UsuarioDetailsService usuarioDetailsService;
 
     @Test
     void aberturaInvalidaRetorna400NoPadrao() throws Exception {
