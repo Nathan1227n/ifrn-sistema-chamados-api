@@ -10,6 +10,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.BindException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -73,6 +75,18 @@ public class TratadorGlobalException {
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ErroResposta> formatoInvalido(Exception erro, HttpServletRequest requisicao) {
         return resposta(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Formato de conteúdo não suportado", requisicao);
+    }
+
+    /** Sem este handler, um AccessDeniedException de @PreAuthorize ou do service cairia no 500 abaixo. */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErroResposta> acessoNegado(AccessDeniedException erro, HttpServletRequest requisicao) {
+        return resposta(HttpStatus.FORBIDDEN, "Acesso negado: você não tem permissão para este recurso", requisicao);
+    }
+
+    /** Inclui BadCredentialsException e DisabledException. Mensagem genérica para não revelar se o email existe. */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErroResposta> naoAutenticado(AuthenticationException erro, HttpServletRequest requisicao) {
+        return resposta(HttpStatus.UNAUTHORIZED, "Credenciais inválidas ou usuário desativado", requisicao);
     }
 
     @ExceptionHandler(Exception.class)
