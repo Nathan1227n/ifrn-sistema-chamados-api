@@ -10,6 +10,8 @@ import br.edu.ifrn.chamados.chamado.dto.ChamadoResponse;
 import br.edu.ifrn.chamados.chamado.dto.InteracaoRequest;
 import br.edu.ifrn.chamados.chamado.dto.InteracaoResponse;
 import br.edu.ifrn.chamados.chamado.dto.ResolverRequest;
+import br.edu.ifrn.chamados.chamado.mapper.ChamadoMapper;
+import br.edu.ifrn.chamados.chamado.mapper.InteracaoMapper;
 import br.edu.ifrn.chamados.chamado.model.Chamado;
 import br.edu.ifrn.chamados.chamado.model.Interacao;
 import br.edu.ifrn.chamados.chamado.model.Prioridade;
@@ -39,6 +41,8 @@ public class ChamadoService {
     private final InteracaoRepository interacoes;
     private final UsuarioService usuarios;
     private final CategoriaService categorias;
+    private final ChamadoMapper mapper;
+    private final InteracaoMapper interacaoMapper;
 
     private Chamado obter(Long id) {
         return chamados.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Chamado não encontrado"));
@@ -50,19 +54,19 @@ public class ChamadoService {
     }
 
     public ChamadoDetalheResponse buscar(Long id) {
-        return ChamadoDetalheResponse.de(obter(id));
+        return mapper.toDetalheResponse(obter(id));
     }
 
     public PaginaResposta<ChamadoResponse> listar(ChamadoFiltro filtro, Pageable pagina) {
         return PaginaResposta.de(chamados.findAll(ChamadoSpecification.filtrar(filtro), paginaValida(pagina))
-                .map(ChamadoResponse::de));
+                .map(mapper::toResponse));
     }
 
     public PaginaResposta<ChamadoResponse> listarPorUsuario(Long usuarioId, StatusChamado status, Pageable pagina) {
         Usuario usuario = usuarios.obter(usuarioId);
         String vinculo = usuario.getTipo() == TipoUsuario.SOLICITANTE ? "solicitante.id" : "tecnico.id";
         return PaginaResposta.de(chamados.findAll(Filtros.<Chamado>igual(vinculo, usuarioId)
-                .and(Filtros.igual("status", status)), paginaValida(pagina)).map(ChamadoResponse::de));
+                .and(Filtros.igual("status", status)), paginaValida(pagina)).map(mapper::toResponse));
     }
 
     private Pageable paginaValida(Pageable pagina) {
@@ -76,16 +80,15 @@ public class ChamadoService {
         if (solicitante.getTipo() != TipoUsuario.SOLICITANTE) {
             throw new RegraNegocioException("Somente solicitantes podem abrir chamados");
         }
-        Chamado chamado = new Chamado();
-        chamado.setTitulo(entrada.titulo().trim());
-        chamado.setDescricao(entrada.descricao().trim());
-        chamado.setLocal(entrada.local().trim());
-        chamado.setPrioridade(entrada.prioridade() == null ? Prioridade.MEDIA : entrada.prioridade());
+        Chamado chamado = mapper.toEntity(entrada);
+        if (chamado.getPrioridade() == null) {
+            chamado.setPrioridade(Prioridade.MEDIA);
+        }
         chamado.setStatus(StatusChamado.ABERTO);
         chamado.setDataAbertura(LocalDateTime.now());
         chamado.setSolicitante(solicitante);
         chamado.setCategoria(categorias.obter(entrada.categoriaId()));
-        return ChamadoResponse.de(chamados.saveAndFlush(chamado));
+        return mapper.toResponse(chamados.saveAndFlush(chamado));
     }
 
     @Transactional
@@ -102,7 +105,7 @@ public class ChamadoService {
         }
         chamado.setTecnico(tecnico);
         chamado.setStatus(StatusChamado.EM_ATENDIMENTO);
-        return ChamadoResponse.de(chamados.saveAndFlush(chamado));
+        return mapper.toResponse(chamados.saveAndFlush(chamado));
     }
 
     @Transactional
@@ -118,7 +121,7 @@ public class ChamadoService {
         chamado.setSolucao(entrada.solucao().trim());
         chamado.setStatus(StatusChamado.RESOLVIDO);
         chamado.setDataFechamento(LocalDateTime.now());
-        return ChamadoResponse.de(chamados.saveAndFlush(chamado));
+        return mapper.toResponse(chamados.saveAndFlush(chamado));
     }
 
     @Transactional
@@ -130,7 +133,7 @@ public class ChamadoService {
         }
         chamado.setStatus(StatusChamado.CANCELADO);
         chamado.setDataFechamento(LocalDateTime.now());
-        return ChamadoResponse.de(chamados.saveAndFlush(chamado));
+        return mapper.toResponse(chamados.saveAndFlush(chamado));
     }
 
     @Transactional
@@ -144,14 +147,13 @@ public class ChamadoService {
         if (!solicitante && !tecnico) {
             throw new RegraNegocioException("Somente o solicitante e o técnico atribuído podem interagir");
         }
-        Interacao interacao = new Interacao();
-        interacao.setTexto(entrada.texto().trim());
+        Interacao interacao = interacaoMapper.toEntity(entrada);
         interacao.setDataHora(LocalDateTime.now());
         interacao.setChamado(chamado);
         interacao.setAutor(usuarios.obter(entrada.autorId()));
         Interacao salva = interacoes.saveAndFlush(interacao);
         chamado.getInteracoes().add(salva);
-        return InteracaoResponse.de(salva);
+        return interacaoMapper.toResponse(salva);
     }
 
     private void exigirStatus(Chamado chamado, StatusChamado esperado) {

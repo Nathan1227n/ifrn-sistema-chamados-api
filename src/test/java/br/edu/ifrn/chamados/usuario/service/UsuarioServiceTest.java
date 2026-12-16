@@ -1,11 +1,14 @@
 package br.edu.ifrn.chamados.usuario.service;
 
+import br.edu.ifrn.chamados.categoria.mapper.CategoriaMapperImpl;
 import br.edu.ifrn.chamados.categoria.repository.CategoriaRepository;
 import br.edu.ifrn.chamados.chamado.repository.ChamadoRepository;
 import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
+import br.edu.ifrn.chamados.setor.mapper.SetorMapperImpl;
 import br.edu.ifrn.chamados.setor.repository.SetorRepository;
 import br.edu.ifrn.chamados.setor.service.SetorService;
 import br.edu.ifrn.chamados.usuario.dto.UsuarioRequest;
+import br.edu.ifrn.chamados.usuario.mapper.UsuarioMapperImpl;
 import br.edu.ifrn.chamados.usuario.model.TipoUsuario;
 import br.edu.ifrn.chamados.usuario.model.Usuario;
 import br.edu.ifrn.chamados.usuario.repository.UsuarioRepository;
@@ -28,8 +31,9 @@ class UsuarioServiceTest {
 
     @BeforeEach
     void preparar() {
-        SetorService setorService = new SetorService(setores, categorias, usuarios, chamados);
-        usuarioService = new UsuarioService(usuarios, chamados, setorService);
+        SetorService setorService = new SetorService(setores, categorias, usuarios, chamados,
+                new SetorMapperImpl(), new CategoriaMapperImpl());
+        usuarioService = new UsuarioService(usuarios, chamados, setorService, new UsuarioMapperImpl());
     }
 
     @Test
