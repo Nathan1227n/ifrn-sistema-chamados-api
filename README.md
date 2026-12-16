@@ -21,10 +21,12 @@ br/edu/ifrn/chamados/
 ├── SistemaChamadosApplication.java
 ├── config/                 ConfiguracaoWeb, SecurityConfig
 ├── auth/
+│   ├── controller/         AuthController
+│   ├── dto/                RegistrarRequest, LoginRequest, TokenResponse
 │   ├── exception/          TokenInvalidoException
 │   ├── security/           JwtAuthenticationFilter, JwtAuthenticationEntryPoint,
 │   │                       JwtAccessDeniedHandler, RespostaErroJson
-│   └── service/            TokenService
+│   └── service/            AuthService, TokenService
 ├── comum/
 │   ├── exception/          ErroResposta, RecursoNaoEncontradoException,
 │   │                       RegraNegocioException, TratadorGlobalException
@@ -76,7 +78,7 @@ br/edu/ifrn/chamados/
 | `comum/exception` | Exceções próprias e tratamento uniforme de erros |
 | `comum/mapper` | Normalizações de texto (`aparar`, `maiusculo`, `minusculo`) usadas pelos mappers |
 | `comum/paginacao` | Resposta paginada e validação de ordenação/tamanho de página |
-| `auth` | Emissão e validação do token JWT, filtro JWT e respostas 401/403 |
+| `auth` | Cadastro e login públicos, emissão e validação do token JWT, filtro JWT e respostas 401/403 |
 | `config` | Validação dos parâmetros de paginação e configuração do Spring Security |
 
 Os enums ficam no `model` da funcionalidade a que pertencem. `Interacao` fica em `chamado` porque só existe ligada a um chamado. Os testes em `src/test/java` espelham a mesma estrutura.
@@ -85,7 +87,9 @@ Entidades não são serializadas nas respostas: toda conversão entre entidade e
 
 **Autenticação (base).** `Usuario` implementa `UserDetails`: o *username* é o email, a senha é o hash BCrypt, a authority é `ROLE_` + tipo (`ROLE_ADMIN`, `ROLE_SOLICITANTE`, `ROLE_TECNICO`) e `isEnabled()` reflete `ativo`, de modo que usuário desativado não entra. `UsuarioDetailsService` carrega o usuário com `findByEmailIgnoreCase`, que usa `@EntityGraph` para trazer o setor junto: o setor é LAZY e, com `open-in-view=false`, acessá-lo depois da consulta lançaria `LazyInitializationException`. `SecurityConfig` expõe o `PasswordEncoder` BCrypt e o `AuthenticationManager` usado no login.
 
-**Token JWT.** `TokenService.gerarToken` emite um JWT HS256 com `sub` (email), `perfil` (tipo do usuário), `iat` e `exp`; `extrairEmail` valida assinatura e expiração e lança `TokenInvalidoException` se o token for malformado, adulterado, assinado com outra chave ou expirado. O payload é apenas Base64URL, não criptografado, por isso nunca leva a senha. A chave vem de `JWT_SECRET` (mínimo de 32 caracteres, sem valor padrão no `application.properties`) e a validade de `JWT_EXPIRACAO_MS` (padrão de 1 hora).
+**Token JWT.** `TokenService.gerarToken` emite um JWT HS256 com `sub` (email), `perfil` (tipo do usuário), `iat` e `exp`; `extrairEmail` valida assinatura e expiração e lança `TokenInvalidoException` se o token for malformado, adulterado, assinado com outra chave ou expirado. O payload é apenas Base64URL, não criptografado, por isso nunca leva a senha. A chave vem de `JWT_SECRET` (mínimo de 32 caracteres, sem valor padrão no `application.properties`) e a validade de `JWT_EXPIRACAO_MS` (padrão de 1 hora). O algoritmo é fixado em HS256; sem isso o jjwt escolheria HS384 ou HS512 conforme o tamanho da chave.
+
+**Cadastro e login.** `POST /auth/registrar` cria **sempre** um `SOLICITANTE` sem setor: `RegistrarRequest` não tem campo `tipo`, então um `"tipo": "ADMIN"` no corpo é ignorado (proteção contra *overposting*). O cadastro reaproveita o `UsuarioService`, com a mesma checagem de email duplicado (409), normalização e senha em BCrypt, e responde 201 com `UsuarioResponse`, sem a senha. `POST /auth/login` chama o `AuthenticationManager`, que carrega o usuário pelo `UserDetailsService`, compara a senha com `PasswordEncoder.matches` e confere `isEnabled()`; se der certo, responde 200 com `{token, tipo: "Bearer", expiraEmSegundos}`. Senha errada e email inexistente recebem a mesma resposta, **401** "Email ou senha inválidos", para não revelar quais emails estão cadastrados. Por padrão o Spring confere `isEnabled()` **antes** da senha, o que denunciaria que uma conta desativada existe; o `DaoAuthenticationProvider` da `SecurityConfig` inverte essa ordem, então só quem acerta a senha recebe **403** "Usuário desativado".
 
 **Como uma requisição passa pela segurança.** A API é *stateless* (`SessionCreationPolicy.STATELESS`): não há sessão nem cookie, e cada requisição traz `Authorization: Bearer <token>`. Por isso o CSRF, que depende de o navegador enviar cookies sozinho, fica desabilitado.
 1. A requisição entra na `SecurityFilterChain`.
@@ -133,10 +137,12 @@ Transições exclusivas: `ABERTO → EM_ATENDIMENTO → RESOLVIDO` e `ABERTO →
 
 ## 7. Endpoints
 
-Todas as rotas abaixo exigem `Authorization: Bearer <token>`; sem token válido a resposta é **401**. Apenas `/auth/**` é público.
+Apenas `/auth/registrar` e `/auth/login` são públicos. Todas as demais rotas exigem `Authorization: Bearer <token>`; sem token válido a resposta é **401**.
 
 | Método | Caminho | Ação |
 | --- | --- | --- |
+| POST | `/auth/registrar` | Cadastro público; cria sempre um `SOLICITANTE` (201) |
+| POST | `/auth/login` | Login com email e senha; devolve o JWT (200) |
 | POST | `/setores` | Criar setor |
 | GET | `/setores` | Listar; filtro `nome` |
 | GET | `/setores/{id}` | Consultar setor |
@@ -263,8 +269,8 @@ Campos de ordenação: setores (`id`, `nome`, `sigla`); categorias (`id`, `nome`
 - **201**: criação, abertura e interação; inclui `Location`.
 - **204**: exclusão sem corpo.
 - **400**: Bean Validation, JSON malformado, enum/parâmetro inválido.
-- **401**: token ausente, inválido ou expirado; credenciais inválidas ou usuário desativado.
-- **403**: autenticado, mas sem permissão para o recurso.
+- **401**: token ausente, inválido ou expirado; login com email ou senha inválidos.
+- **403**: autenticado, mas sem permissão para o recurso; login de usuário desativado (com a senha correta).
 - **404**: recurso inexistente.
 - **409**: regras de negócio, email/sigla duplicados e conflitos de integridade.
 - **405/415**: método ou tipo de conteúdo não suportado; **500**: falha inesperada com mensagem genérica.

@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.BindException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -83,10 +85,21 @@ public class TratadorGlobalException {
         return resposta(HttpStatus.FORBIDDEN, "Acesso negado: você não tem permissão para este recurso", requisicao);
     }
 
-    /** Inclui BadCredentialsException e DisabledException. Mensagem genérica para não revelar se o email existe. */
+    /** Login com senha errada ou email inexistente: mensagem genérica, sem dizer qual dos dois está errado. */
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ErroResposta> credenciaisInvalidas(BadCredentialsException erro, HttpServletRequest requisicao) {
+        return resposta(HttpStatus.UNAUTHORIZED, "Email ou senha inválidos", requisicao);
+    }
+
+    /** Só chega aqui quem acertou a senha (ver authenticationProvider na SecurityConfig). */
+    @ExceptionHandler(DisabledException.class)
+    public ResponseEntity<ErroResposta> usuarioDesativado(DisabledException erro, HttpServletRequest requisicao) {
+        return resposta(HttpStatus.FORBIDDEN, "Usuário desativado", requisicao);
+    }
+
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErroResposta> naoAutenticado(AuthenticationException erro, HttpServletRequest requisicao) {
-        return resposta(HttpStatus.UNAUTHORIZED, "Credenciais inválidas ou usuário desativado", requisicao);
+        return resposta(HttpStatus.UNAUTHORIZED, "Falha na autenticação", requisicao);
     }
 
     @ExceptionHandler(Exception.class)
