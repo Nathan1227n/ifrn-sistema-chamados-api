@@ -1,8 +1,8 @@
 # Coleção do fluxo completo, para executar de cima a baixo (IntelliJ IDEA HTTP Client).
 # Pré-requisito: `docker compose up --build` com a API em http://localhost:8080.
 # Os tokens e o id do chamado são guardados por scripts `> {% ... %}`; nada precisa ser editado.
-# Usuários do seed (senha de todos: senha123): ana e bruno (SOLICITANTE), carlos (TECNICO, COTIC),
-# daniela (TECNICO, Manutenção) e admin (ADMIN), todos @ifrn.edu.br.
+# Usuários do seed, todos com a senha senha123 e email no domínio ifrn.edu.br:
+# ana e bruno (SOLICITANTE), carlos (TECNICO, COTIC), daniela (TECNICO, Manutenção) e admin (ADMIN).
 # Ao repetir a coleção no mesmo banco, só o passo 1 muda: 409, porque a Eva já existe. O resto continua igual.
 
 @baseUrl = http://localhost:8080
@@ -67,8 +67,6 @@ Content-Type: application/json
 GET {{baseUrl}}/chamados/{{chamadoId}}
 Authorization: Bearer {{tokenSolicitante}}
 
-# ---------------------------------------------------------------- Casos negados
-
 ### 9. Sem token — 401
 GET {{baseUrl}}/chamados
 
@@ -108,8 +106,6 @@ Content-Type: application/json
 
 {"texto":"Nova mensagem após o encerramento."}
 
-# ---------------------------------------------------------------- Técnico de outro setor e cancelamento
-
 ### 16. Abrir outro chamado, sem prioridade (padrão MEDIA) — 201, guarda o id
 POST {{baseUrl}}/chamados
 Authorization: Bearer {{tokenSolicitante}}
@@ -138,8 +134,6 @@ Authorization: Bearer {{tokenTecnico}}
 ### 20. Solicitante dono cancela o chamado aberto (sem corpo) — 200
 PATCH {{baseUrl}}/chamados/{{chamadoCancelarId}}/cancelar
 Authorization: Bearer {{tokenSolicitante}}
-
-# ---------------------------------------------------------------- Visões por perfil e ADMIN
 
 ### 21. Solicitante lista só os próprios chamados, mesmo pedindo os de outro — 200
 GET {{baseUrl}}/chamados?solicitanteId=1&page=0&size=10&sort=dataAbertura,desc
@@ -183,8 +177,6 @@ Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json
 
 {"titulo":"Teste","descricao":"Tentativa do admin.","local":"Sala 1","categoriaId":1}
-
-# ---------------------------------------------------------------- Validação
 
 ### 30. Bean Validation no cadastro — 400
 POST {{baseUrl}}/auth/registrar
