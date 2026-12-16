@@ -4,6 +4,7 @@ import br.edu.ifrn.chamados.categoria.dto.CategoriaResposta;
 import br.edu.ifrn.chamados.enums.Prioridade;
 import br.edu.ifrn.chamados.enums.StatusChamado;
 import br.edu.ifrn.chamados.model.Chamado;
+import br.edu.ifrn.chamados.usuario.dto.UsuarioResposta;
 import java.time.LocalDateTime;
 
 public record ChamadoResumo(

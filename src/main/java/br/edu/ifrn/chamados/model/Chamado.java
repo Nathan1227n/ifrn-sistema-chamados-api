@@ -3,6 +3,7 @@ package br.edu.ifrn.chamados.model;
 import br.edu.ifrn.chamados.categoria.model.Categoria;
 import br.edu.ifrn.chamados.enums.Prioridade;
 import br.edu.ifrn.chamados.enums.StatusChamado;
+import br.edu.ifrn.chamados.usuario.model.Usuario;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

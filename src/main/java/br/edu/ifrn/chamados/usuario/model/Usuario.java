@@ -1,6 +1,5 @@
-package br.edu.ifrn.chamados.model;
+package br.edu.ifrn.chamados.usuario.model;
 
-import br.edu.ifrn.chamados.enums.TipoUsuario;
 import br.edu.ifrn.chamados.setor.model.Setor;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

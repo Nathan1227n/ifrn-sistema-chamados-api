@@ -1,6 +1,7 @@
 package br.edu.ifrn.chamados.dto;
 
 import br.edu.ifrn.chamados.model.Interacao;
+import br.edu.ifrn.chamados.usuario.dto.UsuarioResposta;
 import java.time.LocalDateTime;
 
 public record InteracaoResposta(Long id, String texto, LocalDateTime dataHora, UsuarioResposta autor) {

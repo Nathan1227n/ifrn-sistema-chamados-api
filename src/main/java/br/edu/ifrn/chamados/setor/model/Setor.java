@@ -1,7 +1,7 @@
 package br.edu.ifrn.chamados.setor.model;
 
 import br.edu.ifrn.chamados.categoria.model.Categoria;
-import br.edu.ifrn.chamados.model.Usuario;
+import br.edu.ifrn.chamados.usuario.model.Usuario;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;

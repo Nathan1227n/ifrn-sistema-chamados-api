@@ -1,8 +1,8 @@
-package br.edu.ifrn.chamados.dto;
+package br.edu.ifrn.chamados.usuario.dto;
 
-import br.edu.ifrn.chamados.enums.TipoUsuario;
-import br.edu.ifrn.chamados.model.Usuario;
 import br.edu.ifrn.chamados.setor.dto.SetorResposta;
+import br.edu.ifrn.chamados.usuario.model.TipoUsuario;
+import br.edu.ifrn.chamados.usuario.model.Usuario;
 
 public record UsuarioResposta(
         Long id,

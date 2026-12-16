@@ -1,6 +1,6 @@
-package br.edu.ifrn.chamados.dto;
+package br.edu.ifrn.chamados.usuario.dto;
 
-import br.edu.ifrn.chamados.enums.TipoUsuario;
+import br.edu.ifrn.chamados.usuario.model.TipoUsuario;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

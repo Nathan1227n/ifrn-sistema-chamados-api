@@ -1,5 +1,6 @@
 package br.edu.ifrn.chamados.model;
 
+import br.edu.ifrn.chamados.usuario.model.Usuario;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

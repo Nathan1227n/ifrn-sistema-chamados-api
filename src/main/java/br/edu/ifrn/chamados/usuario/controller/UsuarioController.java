@@ -1,13 +1,13 @@
-package br.edu.ifrn.chamados.controller;
+package br.edu.ifrn.chamados.usuario.controller;
 
 import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
 import br.edu.ifrn.chamados.dto.ChamadoResumo;
-import br.edu.ifrn.chamados.dto.UsuarioEntrada;
-import br.edu.ifrn.chamados.dto.UsuarioResposta;
 import br.edu.ifrn.chamados.enums.StatusChamado;
-import br.edu.ifrn.chamados.enums.TipoUsuario;
 import br.edu.ifrn.chamados.service.ChamadoService;
-import br.edu.ifrn.chamados.service.UsuarioService;
+import br.edu.ifrn.chamados.usuario.dto.UsuarioEntrada;
+import br.edu.ifrn.chamados.usuario.dto.UsuarioResposta;
+import br.edu.ifrn.chamados.usuario.model.TipoUsuario;
+import br.edu.ifrn.chamados.usuario.service.UsuarioService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.net.URI;

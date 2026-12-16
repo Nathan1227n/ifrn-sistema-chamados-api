@@ -1,6 +1,6 @@
-package br.edu.ifrn.chamados.repository;
+package br.edu.ifrn.chamados.usuario.repository;
 
-import br.edu.ifrn.chamados.model.Usuario;
+import br.edu.ifrn.chamados.usuario.model.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
