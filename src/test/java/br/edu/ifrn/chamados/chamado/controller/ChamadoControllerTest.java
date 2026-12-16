@@ -5,6 +5,7 @@ import br.edu.ifrn.chamados.comum.exception.RecursoNaoEncontradoException;
 import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
 import br.edu.ifrn.chamados.comum.exception.TratadorGlobalException;
 import br.edu.ifrn.chamados.config.ConfiguracaoWeb;
+import br.edu.ifrn.chamados.config.SecurityConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -18,7 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ChamadoController.class)
-@Import({TratadorGlobalException.class, ConfiguracaoWeb.class})
+@Import({TratadorGlobalException.class, ConfiguracaoWeb.class, SecurityConfig.class})
 class ChamadoControllerTest {
     @Autowired MockMvc mvc;
     @MockitoBean ChamadoService servico;
