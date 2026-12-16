@@ -1,245 +1,201 @@
+# Coleção do fluxo completo, para executar de cima a baixo (IntelliJ IDEA HTTP Client).
+# Pré-requisito: `docker compose up --build` com a API em http://localhost:8080.
+# Os tokens e o id do chamado são guardados por scripts `> {% ... %}`; nada precisa ser editado.
+# Usuários do seed (senha de todos: senha123): ana e bruno (SOLICITANTE), carlos (TECNICO, COTIC),
+# daniela (TECNICO, Manutenção) e admin (ADMIN), todos @ifrn.edu.br.
+# Ao repetir a coleção no mesmo banco, só o passo 1 muda: 409, porque a Eva já existe. O resto continua igual.
+
 @baseUrl = http://localhost:8080
 
-### Criar setor temporário — 201
+### 1. Registrar um solicitante (público) — 201; 409 se a coleção já foi executada neste banco
+POST {{baseUrl}}/auth/registrar
+Content-Type: application/json
+
+{"nome":"Eva Santos","email":"eva@ifrn.edu.br","senha":"senha123","matricula":"20260005"}
+
+### 2. Login do solicitante — 200, guarda o token
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{"email":"eva@ifrn.edu.br","senha":"senha123"}
+
+> {% client.global.set("tokenSolicitante", response.body.token); %}
+
+### 3. Abrir chamado (categoria 2: Equipamentos de TI, setor COTIC) — 201, guarda o id
+POST {{baseUrl}}/chamados
+Authorization: Bearer {{tokenSolicitante}}
+Content-Type: application/json
+
+{"titulo":"Projetor não funciona","descricao":"O projetor não liga.","local":"Sala 12","prioridade":"ALTA","categoriaId":2}
+
+> {% client.global.set("chamadoId", response.body.id); %}
+
+### 4. Login do técnico do setor (Carlos, COTIC) — 200, guarda o token
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{"email":"carlos@ifrn.edu.br","senha":"senha123"}
+
+> {% client.global.set("tokenTecnico", response.body.token); %}
+
+### 5. Técnico assume (sem corpo) — 200, status EM_ATENDIMENTO
+PATCH {{baseUrl}}/chamados/{{chamadoId}}/assumir
+Authorization: Bearer {{tokenTecnico}}
+
+### 6a. Interação do solicitante — 201
+POST {{baseUrl}}/chamados/{{chamadoId}}/interacoes
+Authorization: Bearer {{tokenSolicitante}}
+Content-Type: application/json
+
+{"texto":"O problema continua acontecendo."}
+
+### 6b. Interação do técnico — 201
+POST {{baseUrl}}/chamados/{{chamadoId}}/interacoes
+Authorization: Bearer {{tokenTecnico}}
+Content-Type: application/json
+
+{"texto":"Vou verificar a fonte do projetor."}
+
+### 7. Técnico resolve — 200, status RESOLVIDO com dataFechamento
+PATCH {{baseUrl}}/chamados/{{chamadoId}}/resolver
+Authorization: Bearer {{tokenTecnico}}
+Content-Type: application/json
+
+{"solucao":"Projetor reparado com substituição da fonte."}
+
+### 8. Solicitante confere a solução e o histórico — 200
+GET {{baseUrl}}/chamados/{{chamadoId}}
+Authorization: Bearer {{tokenSolicitante}}
+
+# ---------------------------------------------------------------- Casos negados
+
+### 9. Sem token — 401
+GET {{baseUrl}}/chamados
+
+### 10. Token inválido — 401
+GET {{baseUrl}}/chamados
+Authorization: Bearer token.adulterado.invalido
+
+### 11. Solicitante tentando criar setor (só ADMIN) — 403
 POST {{baseUrl}}/setores
+Authorization: Bearer {{tokenSolicitante}}
 Content-Type: application/json
 
 {"nome":"Biblioteca","sigla":"BIB"}
 
-> {% client.global.set("setorNovoId", response.body.id); %}
-
-### Listar setores com filtro e paginação — 200
-GET {{baseUrl}}/setores?nome=biblio&page=0&size=10&sort=nome,asc
-
-### Consultar setor — 200
-GET {{baseUrl}}/setores/{{setorNovoId}}
-
-### Atualizar setor — 200
-PUT {{baseUrl}}/setores/{{setorNovoId}}
+### 12. Login de outro solicitante (Ana) — 200, guarda o token
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
-{"nome":"Biblioteca Central","sigla":"BIB"}
+{"email":"ana@ifrn.edu.br","senha":"senha123"}
 
-### Categorias do setor COTIC — 200, paginado
-GET {{baseUrl}}/setores/1/categorias?page=0&size=10&sort=nome,asc
+> {% client.global.set("tokenOutroSolicitante", response.body.token); %}
 
-### Criar categoria temporária — 201
-POST {{baseUrl}}/categorias
-Content-Type: application/json
-
-{"nome":"Acervo","descricao":"Suporte ao acervo","setorId":{{setorNovoId}}}
-
-> {% client.global.set("categoriaNovaId", response.body.id); %}
-
-### Listar categorias com filtros — 200
-GET {{baseUrl}}/categorias?nome=acervo&setorId={{setorNovoId}}&page=0&size=10
-
-### Consultar categoria — 200
-GET {{baseUrl}}/categorias/{{categoriaNovaId}}
-
-### Atualizar categoria — 200
-PUT {{baseUrl}}/categorias/{{categoriaNovaId}}
-Content-Type: application/json
-
-{"nome":"Acervo Geral","descricao":"Apoio à biblioteca","setorId":{{setorNovoId}}}
-
-### Excluir setor com categoria — 409
-DELETE {{baseUrl}}/setores/{{setorNovoId}}
-
-### Excluir categoria sem chamados — 204
-DELETE {{baseUrl}}/categorias/{{categoriaNovaId}}
-
-### Excluir setor sem vínculos — 204
-DELETE {{baseUrl}}/setores/{{setorNovoId}}
-
-### Criar solicitante — 201 (execute uma vez por banco)
-POST {{baseUrl}}/usuarios
-Content-Type: application/json
-
-{"nome":"Eva Santos","email":"eva@ifrn.edu.br","matricula":"20260005","senha":"senha123","tipo":"SOLICITANTE"}
-
-> {% client.global.set("usuarioNovoId", response.body.id); %}
-
-### Criar técnico com setor válido — 201 (execute uma vez por banco)
-POST {{baseUrl}}/usuarios
-Content-Type: application/json
-
-{"nome":"Felipe Alves","email":"felipe@ifrn.edu.br","matricula":"20260006","senha":"senha123","tipo":"TECNICO","setorId":1}
-
-### Listar usuários com filtros — 200
-GET {{baseUrl}}/usuarios?nome=car&tipo=TECNICO&setorId=1&page=0&size=10&sort=nome,asc
-
-### Consultar usuário — 200
-GET {{baseUrl}}/usuarios/{{usuarioNovoId}}
-
-### Atualizar usuário — 200
-PUT {{baseUrl}}/usuarios/{{usuarioNovoId}}
-Content-Type: application/json
-
-{"nome":"Eva Santos Lima","email":"eva@ifrn.edu.br","matricula":"20260005","senha":"senha123","tipo":"SOLICITANTE"}
-
-### Email duplicado, mesmo com maiúsculas — 409
-POST {{baseUrl}}/usuarios
-Content-Type: application/json
-
-{"nome":"Outra Ana","email":"ANA@ifrn.edu.br","matricula":"20269999","senha":"senha123","tipo":"SOLICITANTE"}
-
-### Técnico sem setor — 409
-POST {{baseUrl}}/usuarios
-Content-Type: application/json
-
-{"nome":"Técnico","email":"tecnico@ifrn.edu.br","matricula":"20269998","senha":"senha123","tipo":"TECNICO"}
-
-### Abrir chamado de equipamento de TI — 201
-POST {{baseUrl}}/chamados
-Content-Type: application/json
-
-{"titulo":"Projetor não funciona","descricao":"O projetor não liga.","local":"Sala 12","prioridade":"ALTA","categoriaId":2,"solicitanteId":1}
-
-> {% client.global.set("chamadoId", response.body.id); %}
-
-### Exemplo obrigatório: filtros combinados — 200
-GET {{baseUrl}}/chamados?status=ABERTO&setorId=1&prioridade=ALTA&page=0&size=10&sort=dataAbertura,desc
-
-### Todos os filtros disponíveis (ajuste as datas ao dia da abertura) — 200
-GET {{baseUrl}}/chamados?status=ABERTO&prioridade=ALTA&setorId=1&categoriaId=2&solicitanteId=1&dataInicio=2026-10-01&dataFim=2026-10-30&page=0&size=10&sort=id,desc
-
-### Consultar chamado com histórico — 200
+### 13. Solicitante vendo chamado de outro — 403
 GET {{baseUrl}}/chamados/{{chamadoId}}
+Authorization: Bearer {{tokenOutroSolicitante}}
 
-### Interação do solicitante antes de atribuir — 201
+### 14. Login com senha errada — 401, mesma mensagem de email inexistente
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{"email":"eva@ifrn.edu.br","senha":"senhaErrada"}
+
+### 15. Resolvido não aceita interação — 409
 POST {{baseUrl}}/chamados/{{chamadoId}}/interacoes
+Authorization: Bearer {{tokenSolicitante}}
 Content-Type: application/json
 
-{"autorId":1,"texto":"O problema continua acontecendo."}
+{"texto":"Nova mensagem após o encerramento."}
 
-### Usuário sem vínculo não interage — 409
-POST {{baseUrl}}/chamados/{{chamadoId}}/interacoes
-Content-Type: application/json
+# ---------------------------------------------------------------- Técnico de outro setor e cancelamento
 
-{"autorId":2,"texto":"Tentativa sem vínculo."}
-
-### Técnico de outro setor não assume — 409
-PATCH {{baseUrl}}/chamados/{{chamadoId}}/assumir
-Content-Type: application/json
-
-{"tecnicoId":4}
-
-### Assumir com técnico da COTIC — 200
-PATCH {{baseUrl}}/chamados/{{chamadoId}}/assumir
-Content-Type: application/json
-
-{"tecnicoId":3}
-
-### Reassumir em andamento — 409
-PATCH {{baseUrl}}/chamados/{{chamadoId}}/assumir
-Content-Type: application/json
-
-{"tecnicoId":3}
-
-### Interação do técnico atribuído — 201
-POST {{baseUrl}}/chamados/{{chamadoId}}/interacoes
-Content-Type: application/json
-
-{"autorId":3,"texto":"Verificarei a fonte do projetor."}
-
-### Chamados do solicitante — 200
-GET {{baseUrl}}/usuarios/1/chamados?status=EM_ATENDIMENTO&page=0&size=10
-
-### Chamados atribuídos ao técnico — 200
-GET {{baseUrl}}/usuarios/3/chamados?status=EM_ATENDIMENTO&page=0&size=10
-
-### Filtro por técnico — 200
-GET {{baseUrl}}/chamados?tecnicoId=3&status=EM_ATENDIMENTO&page=0&size=10
-
-### Não cancelar em atendimento — 409
-PATCH {{baseUrl}}/chamados/{{chamadoId}}/cancelar
-Content-Type: application/json
-
-{"solicitanteId":1}
-
-### Não resolver sem solução — 409
-PATCH {{baseUrl}}/chamados/{{chamadoId}}/resolver
-Content-Type: application/json
-
-{"tecnicoId":3,"solucao":"   "}
-
-### Outro técnico não resolve — 409
-PATCH {{baseUrl}}/chamados/{{chamadoId}}/resolver
-Content-Type: application/json
-
-{"tecnicoId":4,"solucao":"Tentativa de resolução."}
-
-### Resolver com técnico atribuído — 200
-PATCH {{baseUrl}}/chamados/{{chamadoId}}/resolver
-Content-Type: application/json
-
-{"tecnicoId":3,"solucao":"Projetor reparado com substituição da fonte."}
-
-### Conferir solução, fechamento e histórico — 200
-GET {{baseUrl}}/chamados/{{chamadoId}}
-
-### Resolvido não recebe interação — 409
-POST {{baseUrl}}/chamados/{{chamadoId}}/interacoes
-Content-Type: application/json
-
-{"autorId":1,"texto":"Nova mensagem após encerramento."}
-
-### Categoria com chamado não pode ser excluída — 409
-DELETE {{baseUrl}}/categorias/2
-
-### Setor com chamado não pode ser excluído — 409
-DELETE {{baseUrl}}/setores/1
-
-### Abrir outro chamado sem prioridade (padrão MEDIA) — 201
+### 16. Abrir outro chamado, sem prioridade (padrão MEDIA) — 201, guarda o id
 POST {{baseUrl}}/chamados
+Authorization: Bearer {{tokenSolicitante}}
 Content-Type: application/json
 
-{"titulo":"Lâmpada apagada","descricao":"A iluminação não funciona.","local":"Sala 15","categoriaId":4,"solicitanteId":2}
+{"titulo":"Internet lenta","descricao":"A rede cai toda hora.","local":"Laboratório 3","categoriaId":1}
 
 > {% client.global.set("chamadoCancelarId", response.body.id); %}
 
-### Outro solicitante não cancela — 409
-PATCH {{baseUrl}}/chamados/{{chamadoCancelarId}}/cancelar
+### 17. Login da técnica da Manutenção (Daniela) — 200, guarda o token
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
-{"solicitanteId":1}
+{"email":"daniela@ifrn.edu.br","senha":"senha123"}
 
-### Cancelar chamado aberto — 200
-PATCH {{baseUrl}}/chamados/{{chamadoCancelarId}}/cancelar
-Content-Type: application/json
+> {% client.global.set("tokenOutroTecnico", response.body.token); %}
 
-{"solicitanteId":2}
-
-### Cancelado não pode ser assumido — 409
+### 18. Técnico de outro setor assumindo — 409 (regra de negócio do setor responsável)
 PATCH {{baseUrl}}/chamados/{{chamadoCancelarId}}/assumir
+Authorization: Bearer {{tokenOutroTecnico}}
+
+### 19. Técnico tentando cancelar (só SOLICITANTE) — 403
+PATCH {{baseUrl}}/chamados/{{chamadoCancelarId}}/cancelar
+Authorization: Bearer {{tokenTecnico}}
+
+### 20. Solicitante dono cancela o chamado aberto (sem corpo) — 200
+PATCH {{baseUrl}}/chamados/{{chamadoCancelarId}}/cancelar
+Authorization: Bearer {{tokenSolicitante}}
+
+# ---------------------------------------------------------------- Visões por perfil e ADMIN
+
+### 21. Solicitante lista só os próprios chamados, mesmo pedindo os de outro — 200
+GET {{baseUrl}}/chamados?solicitanteId=1&page=0&size=10&sort=dataAbertura,desc
+Authorization: Bearer {{tokenSolicitante}}
+
+### 22. Técnico lista só os chamados do seu setor — 200
+GET {{baseUrl}}/chamados?status=RESOLVIDO&page=0&size=10
+Authorization: Bearer {{tokenTecnico}}
+
+### 23. Dados do usuário logado — 200
+GET {{baseUrl}}/usuarios/me
+Authorization: Bearer {{tokenTecnico}}
+
+### 24. Todos os autenticados leem categorias — 200
+GET {{baseUrl}}/categorias?setorId=1&page=0&size=10
+Authorization: Bearer {{tokenSolicitante}}
+
+### 25. Solicitante tentando listar usuários (só ADMIN) — 403
+GET {{baseUrl}}/usuarios
+Authorization: Bearer {{tokenSolicitante}}
+
+### 26. Login do ADMIN — 200, guarda o token
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
-{"tecnicoId":4}
+{"email":"admin@ifrn.edu.br","senha":"senha123"}
 
-### Técnico não abre chamado — 409
+> {% client.global.set("tokenAdmin", response.body.token); %}
+
+### 27. ADMIN lista técnicos da COTIC — 200
+GET {{baseUrl}}/usuarios?tipo=TECNICO&setorId=1&page=0&size=10&sort=nome,asc
+Authorization: Bearer {{tokenAdmin}}
+
+### 28. ADMIN vê todos os chamados com filtros combinados — 200
+GET {{baseUrl}}/chamados?setorId=1&prioridade=ALTA&page=0&size=10&sort=dataAbertura,desc
+Authorization: Bearer {{tokenAdmin}}
+
+### 29. ADMIN não abre chamado (só SOLICITANTE) — 403
 POST {{baseUrl}}/chamados
+Authorization: Bearer {{tokenAdmin}}
 Content-Type: application/json
 
-{"titulo":"Teste","descricao":"Tentativa por técnico","local":"Sala 1","categoriaId":1,"solicitanteId":3}
+{"titulo":"Teste","descricao":"Tentativa do admin.","local":"Sala 1","categoriaId":1}
 
-### Validação Bean Validation — 400
-POST {{baseUrl}}/usuarios
+# ---------------------------------------------------------------- Validação
+
+### 30. Bean Validation no cadastro — 400
+POST {{baseUrl}}/auth/registrar
 Content-Type: application/json
 
-{"nome":"","email":"email-invalido","matricula":"","senha":"senha123","tipo":"SOLICITANTE"}
+{"nome":"","email":"email-invalido","senha":"123","matricula":""}
 
-### Enum inválido — 400
+### 31. Enum inválido — 400
 GET {{baseUrl}}/chamados?status=FECHADO
+Authorization: Bearer {{tokenAdmin}}
 
-### Data inválida — 400
-GET {{baseUrl}}/chamados?dataInicio=30-10-2026
-
-### Intervalo invertido — 400
-GET {{baseUrl}}/chamados?dataInicio=2026-10-31&dataFim=2026-10-30
-
-### Paginação inválida — 400
-GET {{baseUrl}}/setores?page=-1
-
-### Recurso inexistente — 404
+### 32. Recurso inexistente — 404
 GET {{baseUrl}}/chamados/999999999
+Authorization: Bearer {{tokenAdmin}}
