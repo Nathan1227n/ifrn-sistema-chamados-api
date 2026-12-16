@@ -1,6 +1,5 @@
-package br.edu.ifrn.chamados.controller;
+package br.edu.ifrn.chamados.chamado.controller;
 
-import br.edu.ifrn.chamados.chamado.controller.ChamadoController;
 import br.edu.ifrn.chamados.chamado.service.ChamadoService;
 import br.edu.ifrn.chamados.comum.exception.RecursoNaoEncontradoException;
 import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
