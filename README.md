@@ -14,7 +14,7 @@ Java 21, Maven, Spring Boot 4.1.2, Spring MVC, Spring Data JPA, Bean Validation,
 
 ## 4. Arquitetura em camadas
 
-O código fica em `src/main/java/br/edu/ifrn/chamados` e é **organizado por funcionalidade**: cada assunto do domínio (`setor`, `categoria`, `usuario`, `chamado`) tem sua própria pasta e, dentro dela, as camadas `controller`, `dto`, `model`, `repository` e `service`. Assim, tudo o que pertence a uma funcionalidade fica junto, e cada camada continua isolada em um pacote próprio. O que é compartilhado entre funcionalidades fica em `comum`, e a configuração da aplicação fica em `config`.
+O código fica em `src/main/java/br/edu/ifrn/chamados` e é **organizado por funcionalidade**: cada assunto do domínio (`setor`, `categoria`, `usuario`, `chamado`) tem sua própria pasta e, dentro dela, as camadas `controller`, `dto`, `mapper`, `model`, `repository` e `service`. Assim, tudo o que pertence a uma funcionalidade fica junto, e cada camada continua isolada em um pacote próprio. O que é compartilhado entre funcionalidades fica em `comum`, e a configuração da aplicação fica em `config`.
 
 ```text
 br/edu/ifrn/chamados/
@@ -23,23 +23,27 @@ br/edu/ifrn/chamados/
 ├── comum/
 │   ├── exception/          ErroResposta, RecursoNaoEncontradoException,
 │   │                       RegraNegocioException, TratadorGlobalException
+│   ├── mapper/             TextoMapper
 │   ├── paginacao/          PaginaResposta, Paginacao
 │   └── specification/      Filtros
 ├── setor/
 │   ├── controller/         SetorController
 │   ├── dto/                SetorRequest, SetorResponse
+│   ├── mapper/             SetorMapper
 │   ├── model/              Setor
 │   ├── repository/         SetorRepository
 │   └── service/            SetorService
 ├── categoria/
 │   ├── controller/         CategoriaController
 │   ├── dto/                CategoriaRequest, CategoriaResponse
+│   ├── mapper/             CategoriaMapper
 │   ├── model/              Categoria
 │   ├── repository/         CategoriaRepository
 │   └── service/            CategoriaService
 ├── usuario/
 │   ├── controller/         UsuarioController
 │   ├── dto/                UsuarioRequest, UsuarioResponse
+│   ├── mapper/             UsuarioMapper
 │   ├── model/              Usuario, TipoUsuario
 │   ├── repository/         UsuarioRepository
 │   └── service/            UsuarioService
@@ -48,6 +52,7 @@ br/edu/ifrn/chamados/
     ├── dto/                ChamadoRequest, ChamadoResponse, ChamadoDetalheResponse,
     │                       ChamadoFiltro, AssumirRequest, ResolverRequest,
     │                       CancelarRequest, InteracaoRequest, InteracaoResponse
+    ├── mapper/             ChamadoMapper, InteracaoMapper
     ├── model/              Chamado, Interacao, Prioridade, StatusChamado
     ├── repository/         ChamadoRepository, InteracaoRepository
     ├── service/            ChamadoService
@@ -57,18 +62,20 @@ br/edu/ifrn/chamados/
 | Camada | Responsabilidade |
 | --- | --- |
 | `controller` | Rotas HTTP, validação de entrada e códigos de resposta |
-| `dto` | Contratos de entrada e resposta |
+| `dto` | Contratos de entrada e resposta (`record`) |
+| `mapper` | Conversão entre entidade e DTO com MapStruct |
 | `service` | Regras de negócio e transações |
 | `repository` | Persistência com Spring Data JPA |
 | `model` | Entidades, relacionamentos e enums da funcionalidade |
 | `specification` | Filtros opcionais e combináveis (`Filtros` genéricos em `comum`, `ChamadoSpecification` em `chamado`) |
 | `comum/exception` | Exceções próprias e tratamento uniforme de erros |
+| `comum/mapper` | Normalizações de texto (`aparar`, `maiusculo`, `minusculo`) usadas pelos mappers |
 | `comum/paginacao` | Resposta paginada e validação de ordenação/tamanho de página |
 | `config` | Validação dos parâmetros de paginação |
 
 Os enums ficam no `model` da funcionalidade a que pertencem. `Interacao` fica em `chamado` porque só existe ligada a um chamado. Os testes em `src/test/java` espelham a mesma estrutura.
 
-Entidades não são serializadas nas respostas. Operações de escrita são transacionais. Alterações de estado do chamado e novas interações usam bloqueio pessimista na linha do chamado, evitando que duas ações simultâneas executem transições incompatíveis.
+Entidades não são serializadas nas respostas: toda conversão entre entidade e DTO é feita pelos mappers MapStruct (`@Mapper(componentModel = "spring")`), cuja implementação é gerada na compilação em `target/generated-sources/annotations/`. Os mappers só copiam o que o cliente pode definir; status, datas, solicitante, técnico e demais campos de regra de negócio são preenchidos pelo service. Operações de escrita são transacionais. Alterações de estado do chamado e novas interações usam bloqueio pessimista na linha do chamado, evitando que duas ações simultâneas executem transições incompatíveis.
 
 ## 5. Entidades e relacionamentos
 
