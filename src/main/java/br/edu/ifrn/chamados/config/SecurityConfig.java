@@ -7,6 +7,8 @@ import br.edu.ifrn.chamados.auth.service.TokenService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -42,7 +44,27 @@ public class SecurityConfig {
                 .build();
     }
 
-    /** Usado no login: confere email e senha com o {@code UserDetailsService} e o BCrypt. */
+    /**
+     * Provider do login. Por padrão o Spring confere {@code isEnabled()} antes da senha, então um usuário
+     * desativado receberia "desativado" com qualquer senha, revelando que o email existe. Aqui a senha
+     * é conferida primeiro e só depois o usuário ativo: quem errar a senha recebe sempre a mesma
+     * {@code BadCredentialsException}. Email inexistente também vira {@code BadCredentialsException}.
+     */
+    @Bean
+    public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService,
+            PasswordEncoder passwordEncoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
+        provider.setPasswordEncoder(passwordEncoder);
+        provider.setPreAuthenticationChecks(usuario -> { });
+        provider.setPostAuthenticationChecks(usuario -> {
+            if (!usuario.isEnabled()) {
+                throw new DisabledException("Usuário desativado");
+            }
+        });
+        return provider;
+    }
+
+    /** Usado no login: delega ao provider acima (UserDetailsService + PasswordEncoder.matches). */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuracao) throws Exception {
         return configuracao.getAuthenticationManager();

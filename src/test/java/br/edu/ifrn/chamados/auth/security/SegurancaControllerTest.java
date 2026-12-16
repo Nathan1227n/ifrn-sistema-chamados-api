@@ -93,7 +93,7 @@ class SegurancaControllerTest {
 
     @Test
     void rotasAuthNaoExigemToken() throws Exception {
-        // O controller de login entra na próxima task: hoje a rota responde 404, mas não 401.
+        // O AuthController não é carregado neste teste: 404 (e não 401) mostra que /auth/** é público.
         mvc.perform(post("/auth/login")).andExpect(status().isNotFound());
         verifyNoInteractions(tokenService, usuarioDetailsService);
     }
