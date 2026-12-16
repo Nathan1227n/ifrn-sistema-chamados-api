@@ -35,6 +35,7 @@ class ChamadoControllerTest {
     @MockitoBean UsuarioDetailsService usuarioDetailsService;
 
     @Test
+    @WithMockUser(roles = "SOLICITANTE")
     void aberturaInvalidaRetorna400NoPadrao() throws Exception {
         mvc.perform(post("/chamados").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.status").value(400))
@@ -49,6 +50,7 @@ class ChamadoControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "SOLICITANTE")
     void jsonMalformadoRetorna400() throws Exception {
         mvc.perform(post("/chamados").contentType(MediaType.APPLICATION_JSON).content("{"))
                 .andExpect(status().isBadRequest());
@@ -75,6 +77,7 @@ class ChamadoControllerTest {
     }
 
     @Test
+    @WithMockUser(roles = "TECNICO")
     void regraNegocioRetorna409() throws Exception {
         when(servico.assumir(eq(1L), any())).thenThrow(new RegraNegocioException("Técnico não pertence ao setor responsável"));
         mvc.perform(patch("/chamados/1/assumir").contentType(MediaType.APPLICATION_JSON).content("{\"tecnicoId\":4}"))

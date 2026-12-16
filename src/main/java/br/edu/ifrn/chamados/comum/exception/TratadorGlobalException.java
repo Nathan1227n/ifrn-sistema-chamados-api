@@ -1,5 +1,6 @@
 package br.edu.ifrn.chamados.comum.exception;
 
+import br.edu.ifrn.chamados.auth.security.JwtAccessDeniedHandler;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import java.time.LocalDateTime;
@@ -82,7 +83,7 @@ public class TratadorGlobalException {
     /** Sem este handler, um AccessDeniedException de @PreAuthorize ou do service cairia no 500 abaixo. */
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErroResposta> acessoNegado(AccessDeniedException erro, HttpServletRequest requisicao) {
-        return resposta(HttpStatus.FORBIDDEN, "Acesso negado: você não tem permissão para este recurso", requisicao);
+        return resposta(HttpStatus.FORBIDDEN, JwtAccessDeniedHandler.MENSAGEM, requisicao);
     }
 
     /** Login com senha errada ou email inexistente: mensagem genérica, sem dizer qual dos dois está errado. */

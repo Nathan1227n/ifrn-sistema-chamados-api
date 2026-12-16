@@ -6,10 +6,12 @@ import br.edu.ifrn.chamados.auth.security.JwtAuthenticationFilter;
 import br.edu.ifrn.chamados.auth.service.TokenService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -22,9 +24,13 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 /**
  * API stateless: sem sessão e sem cookie, cada requisição traz o JWT no cabeçalho {@code Authorization}.
  * Por isso o CSRF, que depende de o navegador mandar cookies sozinho, pode ser desabilitado.
- * As regras por perfil entram depois; por enquanto só {@code /auth/**} é público.
+ *
+ * <p>Autorização em duas camadas: regras por URL aqui, no filtro, antes de chegar ao controller; e
+ * {@code @PreAuthorize} nos métodos (habilitado por {@code @EnableMethodSecurity}), via proxy AOP.
+ * {@code hasRole("X")} procura a authority {@code ROLE_X}, que vem de {@code Usuario.getAuthorities()}.
  */
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, TokenService tokenService,
@@ -33,8 +39,13 @@ public class SecurityConfig {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // Vale a primeira regra que bater: da mais específica para a mais genérica.
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/usuarios/me").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/setores/**", "/categorias/**").authenticated()
+                        .requestMatchers("/setores/**", "/categorias/**", "/usuarios/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/chamados").hasRole("SOLICITANTE")
                         .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(tokenService, userDetailsService),
                         UsernamePasswordAuthenticationFilter.class)

@@ -9,5 +9,6 @@ public record UsuarioResponse(
         String matricula,
         TipoUsuario tipo,
         Long setorId,
-        String setorNome) {
+        String setorNome,
+        boolean ativo) {
 }
