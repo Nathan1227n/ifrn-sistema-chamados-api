@@ -1,7 +1,7 @@
 package br.edu.ifrn.chamados.categoria.service;
 
-import br.edu.ifrn.chamados.categoria.dto.CategoriaEntrada;
-import br.edu.ifrn.chamados.categoria.dto.CategoriaResposta;
+import br.edu.ifrn.chamados.categoria.dto.CategoriaRequest;
+import br.edu.ifrn.chamados.categoria.dto.CategoriaResponse;
 import br.edu.ifrn.chamados.categoria.model.Categoria;
 import br.edu.ifrn.chamados.categoria.repository.CategoriaRepository;
 import br.edu.ifrn.chamados.chamado.repository.ChamadoRepository;
@@ -28,23 +28,23 @@ public class CategoriaService {
         return categorias.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Categoria não encontrada"));
     }
 
-    public CategoriaResposta buscar(Long id) {
-        return CategoriaResposta.de(obter(id));
+    public CategoriaResponse buscar(Long id) {
+        return CategoriaResponse.de(obter(id));
     }
 
-    public PaginaResposta<CategoriaResposta> listar(String nome, Long setorId, Pageable pagina) {
+    public PaginaResposta<CategoriaResponse> listar(String nome, Long setorId, Pageable pagina) {
         return PaginaResposta.de(categorias.findAll(Filtros.<Categoria>nomeContem(nome)
                 .and(Filtros.igual("setor.id", setorId)),
-                Paginacao.validar(pagina, "id", "nome", "descricao", "setor.id")).map(CategoriaResposta::de));
+                Paginacao.validar(pagina, "id", "nome", "descricao", "setor.id")).map(CategoriaResponse::de));
     }
 
     @Transactional
-    public CategoriaResposta criar(CategoriaEntrada entrada) {
+    public CategoriaResponse criar(CategoriaRequest entrada) {
         return salvar(new Categoria(), entrada);
     }
 
     @Transactional
-    public CategoriaResposta atualizar(Long id, CategoriaEntrada entrada) {
+    public CategoriaResponse atualizar(Long id, CategoriaRequest entrada) {
         Categoria categoria = obter(id);
         if (!categoria.getSetor().getId().equals(entrada.setorId()) && chamados.existsByCategoriaId(id)) {
             throw new RegraNegocioException("Não é permitido mudar o setor de categoria com chamados vinculados");
@@ -52,11 +52,11 @@ public class CategoriaService {
         return salvar(categoria, entrada);
     }
 
-    private CategoriaResposta salvar(Categoria categoria, CategoriaEntrada entrada) {
+    private CategoriaResponse salvar(Categoria categoria, CategoriaRequest entrada) {
         categoria.setSetor(setores.obter(entrada.setorId()));
         categoria.setNome(entrada.nome().trim());
         categoria.setDescricao(entrada.descricao());
-        return CategoriaResposta.de(categorias.saveAndFlush(categoria));
+        return CategoriaResponse.de(categorias.saveAndFlush(categoria));
     }
 
     @Transactional

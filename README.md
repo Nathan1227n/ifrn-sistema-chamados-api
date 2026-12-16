@@ -27,27 +27,27 @@ br/edu/ifrn/chamados/
 │   └── specification/      Filtros
 ├── setor/
 │   ├── controller/         SetorController
-│   ├── dto/                SetorEntrada, SetorResposta
+│   ├── dto/                SetorRequest, SetorResponse
 │   ├── model/              Setor
 │   ├── repository/         SetorRepository
 │   └── service/            SetorService
 ├── categoria/
 │   ├── controller/         CategoriaController
-│   ├── dto/                CategoriaEntrada, CategoriaResposta
+│   ├── dto/                CategoriaRequest, CategoriaResponse
 │   ├── model/              Categoria
 │   ├── repository/         CategoriaRepository
 │   └── service/            CategoriaService
 ├── usuario/
 │   ├── controller/         UsuarioController
-│   ├── dto/                UsuarioEntrada, UsuarioResposta
+│   ├── dto/                UsuarioRequest, UsuarioResponse
 │   ├── model/              Usuario, TipoUsuario
 │   ├── repository/         UsuarioRepository
 │   └── service/            UsuarioService
 └── chamado/
     ├── controller/         ChamadoController
-    ├── dto/                ChamadoEntrada, ChamadoResumo, ChamadoDetalhe,
-    │                       ChamadoFiltro, AssumirEntrada, ResolverEntrada,
-    │                       CancelarEntrada, InteracaoEntrada, InteracaoResposta
+    ├── dto/                ChamadoRequest, ChamadoResponse, ChamadoDetalheResponse,
+    │                       ChamadoFiltro, AssumirRequest, ResolverRequest,
+    │                       CancelarRequest, InteracaoRequest, InteracaoResponse
     ├── model/              Chamado, Interacao, Prioridade, StatusChamado
     ├── repository/         ChamadoRepository, InteracaoRepository
     ├── service/            ChamadoService

@@ -1,9 +1,9 @@
 package br.edu.ifrn.chamados.setor.controller;
 
-import br.edu.ifrn.chamados.categoria.dto.CategoriaResposta;
+import br.edu.ifrn.chamados.categoria.dto.CategoriaResponse;
 import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
-import br.edu.ifrn.chamados.setor.dto.SetorEntrada;
-import br.edu.ifrn.chamados.setor.dto.SetorResposta;
+import br.edu.ifrn.chamados.setor.dto.SetorRequest;
+import br.edu.ifrn.chamados.setor.dto.SetorResponse;
 import br.edu.ifrn.chamados.setor.service.SetorService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -30,23 +30,23 @@ public class SetorController {
     private final SetorService setores;
 
     @PostMapping
-    public ResponseEntity<SetorResposta> criar(@RequestBody @Valid SetorEntrada entrada) {
-        SetorResposta resposta = setores.criar(entrada);
+    public ResponseEntity<SetorResponse> criar(@RequestBody @Valid SetorRequest entrada) {
+        SetorResponse resposta = setores.criar(entrada);
         return ResponseEntity.created(URI.create("/setores/" + resposta.id())).body(resposta);
     }
 
     @GetMapping
-    public PaginaResposta<SetorResposta> listar(@RequestParam(required = false) String nome, Pageable pagina) {
+    public PaginaResposta<SetorResponse> listar(@RequestParam(required = false) String nome, Pageable pagina) {
         return setores.listar(nome, pagina);
     }
 
     @GetMapping("/{id}")
-    public SetorResposta buscar(@PathVariable @Positive Long id) {
+    public SetorResponse buscar(@PathVariable @Positive Long id) {
         return setores.buscar(id);
     }
 
     @PutMapping("/{id}")
-    public SetorResposta atualizar(@PathVariable @Positive Long id, @RequestBody @Valid SetorEntrada entrada) {
+    public SetorResponse atualizar(@PathVariable @Positive Long id, @RequestBody @Valid SetorRequest entrada) {
         return setores.atualizar(id, entrada);
     }
 
@@ -57,7 +57,7 @@ public class SetorController {
     }
 
     @GetMapping("/{id}/categorias")
-    public PaginaResposta<CategoriaResposta> listarCategorias(@PathVariable @Positive Long id, Pageable pagina) {
+    public PaginaResposta<CategoriaResponse> listarCategorias(@PathVariable @Positive Long id, Pageable pagina) {
         return setores.listarCategorias(id, pagina);
     }
 }

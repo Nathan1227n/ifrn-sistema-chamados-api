@@ -1,13 +1,13 @@
 package br.edu.ifrn.chamados.chamado.dto;
 
-import br.edu.ifrn.chamados.categoria.dto.CategoriaResposta;
+import br.edu.ifrn.chamados.categoria.dto.CategoriaResponse;
 import br.edu.ifrn.chamados.chamado.model.Chamado;
 import br.edu.ifrn.chamados.chamado.model.Prioridade;
 import br.edu.ifrn.chamados.chamado.model.StatusChamado;
-import br.edu.ifrn.chamados.usuario.dto.UsuarioResposta;
+import br.edu.ifrn.chamados.usuario.dto.UsuarioResponse;
 import java.time.LocalDateTime;
 
-public record ChamadoResumo(
+public record ChamadoResponse(
         Long id,
         String titulo,
         String descricao,
@@ -17,11 +17,11 @@ public record ChamadoResumo(
         LocalDateTime dataAbertura,
         LocalDateTime dataFechamento,
         String solucao,
-        UsuarioResposta solicitante,
-        CategoriaResposta categoria,
-        UsuarioResposta tecnico) {
-    public static ChamadoResumo de(Chamado entidade) {
-        return new ChamadoResumo(
+        UsuarioResponse solicitante,
+        CategoriaResponse categoria,
+        UsuarioResponse tecnico) {
+    public static ChamadoResponse de(Chamado entidade) {
+        return new ChamadoResponse(
                 entidade.getId(),
                 entidade.getTitulo(),
                 entidade.getDescricao(),
@@ -31,8 +31,8 @@ public record ChamadoResumo(
                 entidade.getDataAbertura(),
                 entidade.getDataFechamento(),
                 entidade.getSolucao(),
-                UsuarioResposta.de(entidade.getSolicitante()),
-                CategoriaResposta.de(entidade.getCategoria()),
-                entidade.getTecnico() == null ? null : UsuarioResposta.de(entidade.getTecnico()));
+                UsuarioResponse.de(entidade.getSolicitante()),
+                CategoriaResponse.de(entidade.getCategoria()),
+                entidade.getTecnico() == null ? null : UsuarioResponse.de(entidade.getTecnico()));
     }
 }

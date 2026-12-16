@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
-public record ChamadoEntrada(
+public record ChamadoRequest(
         @NotBlank @Size(max = 160) String titulo,
         @NotBlank @Size(max = 5000) String descricao,
         @NotBlank @Size(max = 200) String local,

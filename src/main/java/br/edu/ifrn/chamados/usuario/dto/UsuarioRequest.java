@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
-public record UsuarioEntrada(
+public record UsuarioRequest(
         @NotBlank @Size(max = 120) String nome,
         @NotBlank @Email @Size(max = 254) String email,
         @NotBlank @Size(max = 30) String matricula,

@@ -1,6 +1,6 @@
 package br.edu.ifrn.chamados.setor.service;
 
-import br.edu.ifrn.chamados.categoria.dto.CategoriaResposta;
+import br.edu.ifrn.chamados.categoria.dto.CategoriaResponse;
 import br.edu.ifrn.chamados.categoria.repository.CategoriaRepository;
 import br.edu.ifrn.chamados.chamado.repository.ChamadoRepository;
 import br.edu.ifrn.chamados.comum.exception.RecursoNaoEncontradoException;
@@ -8,8 +8,8 @@ import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
 import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
 import br.edu.ifrn.chamados.comum.paginacao.Paginacao;
 import br.edu.ifrn.chamados.comum.specification.Filtros;
-import br.edu.ifrn.chamados.setor.dto.SetorEntrada;
-import br.edu.ifrn.chamados.setor.dto.SetorResposta;
+import br.edu.ifrn.chamados.setor.dto.SetorRequest;
+import br.edu.ifrn.chamados.setor.dto.SetorResponse;
 import br.edu.ifrn.chamados.setor.model.Setor;
 import br.edu.ifrn.chamados.setor.repository.SetorRepository;
 import br.edu.ifrn.chamados.usuario.repository.UsuarioRepository;
@@ -32,39 +32,39 @@ public class SetorService {
         return setores.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Setor não encontrado"));
     }
 
-    public SetorResposta buscar(Long id) {
-        return SetorResposta.de(obter(id));
+    public SetorResponse buscar(Long id) {
+        return SetorResponse.de(obter(id));
     }
 
-    public PaginaResposta<SetorResposta> listar(String nome, Pageable pagina) {
+    public PaginaResposta<SetorResponse> listar(String nome, Pageable pagina) {
         return PaginaResposta.de(setores.findAll(Filtros.nomeContem(nome),
-                Paginacao.validar(pagina, "id", "nome", "sigla")).map(SetorResposta::de));
+                Paginacao.validar(pagina, "id", "nome", "sigla")).map(SetorResponse::de));
     }
 
-    public PaginaResposta<CategoriaResposta> listarCategorias(Long id, Pageable pagina) {
+    public PaginaResposta<CategoriaResponse> listarCategorias(Long id, Pageable pagina) {
         obter(id);
         return PaginaResposta.de(categorias.findAll(Filtros.igual("setor.id", id),
-                Paginacao.validar(pagina, "id", "nome", "descricao", "setor.id")).map(CategoriaResposta::de));
+                Paginacao.validar(pagina, "id", "nome", "descricao", "setor.id")).map(CategoriaResponse::de));
     }
 
     @Transactional
-    public SetorResposta criar(SetorEntrada entrada) {
+    public SetorResponse criar(SetorRequest entrada) {
         return salvar(new Setor(), entrada);
     }
 
     @Transactional
-    public SetorResposta atualizar(Long id, SetorEntrada entrada) {
+    public SetorResponse atualizar(Long id, SetorRequest entrada) {
         return salvar(obter(id), entrada);
     }
 
-    private SetorResposta salvar(Setor setor, SetorEntrada entrada) {
+    private SetorResponse salvar(Setor setor, SetorRequest entrada) {
         String sigla = entrada.sigla().trim().toUpperCase(Locale.ROOT);
         if (setores.existsBySiglaIgnoreCaseAndIdNot(sigla, setor.getId() == null ? 0L : setor.getId())) {
             throw new RegraNegocioException("Sigla já cadastrada");
         }
         setor.setNome(entrada.nome().trim());
         setor.setSigla(sigla);
-        return SetorResposta.de(setores.saveAndFlush(setor));
+        return SetorResponse.de(setores.saveAndFlush(setor));
     }
 
     @Transactional
