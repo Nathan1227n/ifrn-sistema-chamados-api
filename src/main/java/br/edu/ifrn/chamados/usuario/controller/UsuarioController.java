@@ -1,9 +1,9 @@
 package br.edu.ifrn.chamados.usuario.controller;
 
+import br.edu.ifrn.chamados.chamado.dto.ChamadoResumo;
+import br.edu.ifrn.chamados.chamado.model.StatusChamado;
+import br.edu.ifrn.chamados.chamado.service.ChamadoService;
 import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
-import br.edu.ifrn.chamados.dto.ChamadoResumo;
-import br.edu.ifrn.chamados.enums.StatusChamado;
-import br.edu.ifrn.chamados.service.ChamadoService;
 import br.edu.ifrn.chamados.usuario.dto.UsuarioEntrada;
 import br.edu.ifrn.chamados.usuario.dto.UsuarioResposta;
 import br.edu.ifrn.chamados.usuario.model.TipoUsuario;

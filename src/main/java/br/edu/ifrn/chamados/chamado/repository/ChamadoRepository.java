@@ -1,6 +1,6 @@
-package br.edu.ifrn.chamados.repository;
+package br.edu.ifrn.chamados.chamado.repository;
 
-import br.edu.ifrn.chamados.model.Chamado;
+import br.edu.ifrn.chamados.chamado.model.Chamado;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;

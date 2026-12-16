@@ -1,6 +1,6 @@
 package br.edu.ifrn.chamados.categoria.model;
 
-import br.edu.ifrn.chamados.model.Chamado;
+import br.edu.ifrn.chamados.chamado.model.Chamado;
 import br.edu.ifrn.chamados.setor.model.Setor;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

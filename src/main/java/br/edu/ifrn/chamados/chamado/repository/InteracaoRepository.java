@@ -1,6 +1,6 @@
-package br.edu.ifrn.chamados.repository;
+package br.edu.ifrn.chamados.chamado.repository;
 
-import br.edu.ifrn.chamados.model.Interacao;
+import br.edu.ifrn.chamados.chamado.model.Interacao;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface InteracaoRepository extends JpaRepository<Interacao, Long> {

@@ -1,16 +1,16 @@
-package br.edu.ifrn.chamados.controller;
+package br.edu.ifrn.chamados.chamado.controller;
 
+import br.edu.ifrn.chamados.chamado.dto.AssumirEntrada;
+import br.edu.ifrn.chamados.chamado.dto.CancelarEntrada;
+import br.edu.ifrn.chamados.chamado.dto.ChamadoDetalhe;
+import br.edu.ifrn.chamados.chamado.dto.ChamadoEntrada;
+import br.edu.ifrn.chamados.chamado.dto.ChamadoFiltro;
+import br.edu.ifrn.chamados.chamado.dto.ChamadoResumo;
+import br.edu.ifrn.chamados.chamado.dto.InteracaoEntrada;
+import br.edu.ifrn.chamados.chamado.dto.InteracaoResposta;
+import br.edu.ifrn.chamados.chamado.dto.ResolverEntrada;
+import br.edu.ifrn.chamados.chamado.service.ChamadoService;
 import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
-import br.edu.ifrn.chamados.dto.AssumirEntrada;
-import br.edu.ifrn.chamados.dto.CancelarEntrada;
-import br.edu.ifrn.chamados.dto.ChamadoDetalhe;
-import br.edu.ifrn.chamados.dto.ChamadoEntrada;
-import br.edu.ifrn.chamados.dto.ChamadoFiltro;
-import br.edu.ifrn.chamados.dto.ChamadoResumo;
-import br.edu.ifrn.chamados.dto.InteracaoEntrada;
-import br.edu.ifrn.chamados.dto.InteracaoResposta;
-import br.edu.ifrn.chamados.dto.ResolverEntrada;
-import br.edu.ifrn.chamados.service.ChamadoService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.net.URI;

@@ -1,6 +1,6 @@
-package br.edu.ifrn.chamados.dto;
+package br.edu.ifrn.chamados.chamado.dto;
 
-import br.edu.ifrn.chamados.enums.Prioridade;
+import br.edu.ifrn.chamados.chamado.model.Prioridade;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;

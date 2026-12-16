@@ -1,6 +1,6 @@
-package br.edu.ifrn.chamados.dto;
+package br.edu.ifrn.chamados.chamado.dto;
 
-import br.edu.ifrn.chamados.model.Interacao;
+import br.edu.ifrn.chamados.chamado.model.Interacao;
 import br.edu.ifrn.chamados.usuario.dto.UsuarioResposta;
 import java.time.LocalDateTime;
 

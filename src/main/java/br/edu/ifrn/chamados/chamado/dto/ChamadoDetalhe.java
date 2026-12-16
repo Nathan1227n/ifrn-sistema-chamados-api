@@ -1,6 +1,6 @@
-package br.edu.ifrn.chamados.dto;
+package br.edu.ifrn.chamados.chamado.dto;
 
-import br.edu.ifrn.chamados.model.Chamado;
+import br.edu.ifrn.chamados.chamado.model.Chamado;
 import java.util.List;
 
 public record ChamadoDetalhe(ChamadoResumo chamado, List<InteracaoResposta> interacoes) {

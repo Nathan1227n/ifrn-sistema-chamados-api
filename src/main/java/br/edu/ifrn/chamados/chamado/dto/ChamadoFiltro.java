@@ -1,7 +1,7 @@
-package br.edu.ifrn.chamados.dto;
+package br.edu.ifrn.chamados.chamado.dto;
 
-import br.edu.ifrn.chamados.enums.Prioridade;
-import br.edu.ifrn.chamados.enums.StatusChamado;
+import br.edu.ifrn.chamados.chamado.model.Prioridade;
+import br.edu.ifrn.chamados.chamado.model.StatusChamado;
 import jakarta.validation.constraints.Positive;
 import java.time.LocalDate;
 import org.springframework.format.annotation.DateTimeFormat;

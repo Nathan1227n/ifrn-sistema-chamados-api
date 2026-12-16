@@ -1,4 +1,4 @@
-package br.edu.ifrn.chamados.model;
+package br.edu.ifrn.chamados.chamado.model;
 
 import br.edu.ifrn.chamados.usuario.model.Usuario;
 import jakarta.persistence.Column;
