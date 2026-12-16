@@ -55,7 +55,7 @@ class ApiPersistenciaIT {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("EM_ATENDIMENTO"));
         mvc.perform(post("/chamados/{id}/interacoes", id).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"autorId\":1,\"texto\":\"Ainda não liga\"}"))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.autor.id").value(1));
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.autorId").value(1));
         mvc.perform(post("/chamados/{id}/interacoes", id).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"autorId\":3,\"texto\":\"Iniciando reparo\"}"))
                 .andExpect(status().isCreated());
@@ -68,7 +68,7 @@ class ApiPersistenciaIT {
                 .andExpect(jsonPath("$.chamado.solucao").value("Fonte substituída"))
                 .andExpect(jsonPath("$.interacoes.length()").value(2))
                 .andExpect(jsonPath("$.interacoes[0].texto").value("Ainda não liga"))
-                .andExpect(jsonPath("$.interacoes[1].autor.id").value(3))
+                .andExpect(jsonPath("$.interacoes[1].autorId").value(3))
                 .andExpect(jsonPath("$.interacoes[0].dataHora").exists());
         mvc.perform(post("/chamados/{id}/interacoes", id).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"autorId\":1,\"texto\":\"Novo texto\"}"))

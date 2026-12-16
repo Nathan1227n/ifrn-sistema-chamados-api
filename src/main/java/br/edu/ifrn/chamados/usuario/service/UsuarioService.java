@@ -3,16 +3,18 @@ package br.edu.ifrn.chamados.usuario.service;
 import br.edu.ifrn.chamados.chamado.repository.ChamadoRepository;
 import br.edu.ifrn.chamados.comum.exception.RecursoNaoEncontradoException;
 import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
+import br.edu.ifrn.chamados.comum.mapper.TextoMapper;
 import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
 import br.edu.ifrn.chamados.comum.paginacao.Paginacao;
 import br.edu.ifrn.chamados.comum.specification.Filtros;
+import br.edu.ifrn.chamados.setor.model.Setor;
 import br.edu.ifrn.chamados.setor.service.SetorService;
 import br.edu.ifrn.chamados.usuario.dto.UsuarioRequest;
 import br.edu.ifrn.chamados.usuario.dto.UsuarioResponse;
+import br.edu.ifrn.chamados.usuario.mapper.UsuarioMapper;
 import br.edu.ifrn.chamados.usuario.model.TipoUsuario;
 import br.edu.ifrn.chamados.usuario.model.Usuario;
 import br.edu.ifrn.chamados.usuario.repository.UsuarioRepository;
-import java.util.Locale;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -26,25 +28,30 @@ public class UsuarioService {
     private final UsuarioRepository usuarios;
     private final ChamadoRepository chamados;
     private final SetorService setores;
+    private final UsuarioMapper mapper;
 
     public Usuario obter(Long id) {
         return usuarios.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
     }
 
     public UsuarioResponse buscar(Long id) {
-        return UsuarioResponse.de(obter(id));
+        return mapper.toResponse(obter(id));
     }
 
     public PaginaResposta<UsuarioResponse> listar(String nome, TipoUsuario tipo, Long setorId, Pageable pagina) {
         return PaginaResposta.de(usuarios.findAll(Filtros.<Usuario>nomeContem(nome)
                 .and(Filtros.igual("tipo", tipo)).and(Filtros.igual("setor.id", setorId)),
                 Paginacao.validar(pagina, "id", "nome", "email", "matricula", "tipo", "setor.id"))
-                .map(UsuarioResponse::de));
+                .map(mapper::toResponse));
     }
 
     @Transactional
     public UsuarioResponse criar(UsuarioRequest entrada) {
-        return salvar(new Usuario(), entrada);
+        validar(entrada, null);
+        Setor setor = setorInformado(entrada);
+        Usuario usuario = mapper.toEntity(entrada);
+        usuario.setSetor(setor);
+        return mapper.toResponse(usuarios.saveAndFlush(usuario));
     }
 
     @Transactional
@@ -55,22 +62,24 @@ public class UsuarioService {
                 && chamados.existsBySolicitanteIdOrTecnicoId(id, id)) {
             throw new RegraNegocioException("Não é permitido mudar tipo ou setor de usuário com chamados vinculados");
         }
-        return salvar(usuario, entrada);
+        validar(entrada, id);
+        Setor setor = setorInformado(entrada);
+        mapper.atualizar(entrada, usuario);
+        usuario.setSetor(setor);
+        return mapper.toResponse(usuarios.saveAndFlush(usuario));
     }
 
-    private UsuarioResponse salvar(Usuario usuario, UsuarioRequest entrada) {
-        String email = entrada.email().trim().toLowerCase(Locale.ROOT);
-        if (usuarios.existsByEmailIgnoreCaseAndIdNot(email, usuario.getId() == null ? 0L : usuario.getId())) {
+    private void validar(UsuarioRequest entrada, Long idAtual) {
+        String email = TextoMapper.minusculo(entrada.email());
+        if (usuarios.existsByEmailIgnoreCaseAndIdNot(email, idAtual == null ? 0L : idAtual)) {
             throw new RegraNegocioException("Email já cadastrado");
         }
         if (entrada.tipo() == TipoUsuario.TECNICO && entrada.setorId() == null) {
             throw new RegraNegocioException("Técnico deve pertencer a um setor");
         }
-        usuario.setNome(entrada.nome().trim());
-        usuario.setEmail(email);
-        usuario.setMatricula(entrada.matricula().trim());
-        usuario.setTipo(entrada.tipo());
-        usuario.setSetor(entrada.setorId() == null ? null : setores.obter(entrada.setorId()));
-        return UsuarioResponse.de(usuarios.saveAndFlush(usuario));
+    }
+
+    private Setor setorInformado(UsuarioRequest entrada) {
+        return entrada.setorId() == null ? null : setores.obter(entrada.setorId());
     }
 }

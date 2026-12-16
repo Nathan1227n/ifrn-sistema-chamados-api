@@ -1,8 +1,10 @@
 package br.edu.ifrn.chamados.setor.service;
 
+import br.edu.ifrn.chamados.categoria.mapper.CategoriaMapperImpl;
 import br.edu.ifrn.chamados.categoria.repository.CategoriaRepository;
 import br.edu.ifrn.chamados.chamado.repository.ChamadoRepository;
 import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
+import br.edu.ifrn.chamados.setor.mapper.SetorMapperImpl;
 import br.edu.ifrn.chamados.setor.model.Setor;
 import br.edu.ifrn.chamados.setor.repository.SetorRepository;
 import br.edu.ifrn.chamados.usuario.repository.UsuarioRepository;
@@ -25,7 +27,8 @@ class SetorServiceTest {
 
     @BeforeEach
     void preparar() {
-        setorService = new SetorService(setores, categorias, usuarios, chamados);
+        setorService = new SetorService(setores, categorias, usuarios, chamados,
+                new SetorMapperImpl(), new CategoriaMapperImpl());
     }
 
     @Test

@@ -9,6 +9,10 @@ import br.edu.ifrn.chamados.chamado.dto.ChamadoResponse;
 import br.edu.ifrn.chamados.chamado.dto.InteracaoRequest;
 import br.edu.ifrn.chamados.chamado.dto.InteracaoResponse;
 import br.edu.ifrn.chamados.chamado.dto.ResolverRequest;
+import br.edu.ifrn.chamados.chamado.mapper.ChamadoMapper;
+import br.edu.ifrn.chamados.chamado.mapper.ChamadoMapperImpl;
+import br.edu.ifrn.chamados.chamado.mapper.InteracaoMapper;
+import br.edu.ifrn.chamados.chamado.mapper.InteracaoMapperImpl;
 import br.edu.ifrn.chamados.chamado.model.Chamado;
 import br.edu.ifrn.chamados.chamado.model.Prioridade;
 import br.edu.ifrn.chamados.chamado.model.StatusChamado;
@@ -28,6 +32,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
+import org.mockito.Spy;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDateTime;
@@ -42,6 +47,8 @@ class ChamadoServiceTest {
     @Mock InteracaoRepository interacoes;
     @Mock UsuarioService usuarios;
     @Mock CategoriaService categorias;
+    @Spy InteracaoMapper interacaoMapper = new InteracaoMapperImpl();
+    @Spy ChamadoMapper mapper = new ChamadoMapperImpl(interacaoMapper);
     @InjectMocks ChamadoService servico;
     private Usuario solicitante;
     private Usuario tecnico;
@@ -255,7 +262,7 @@ class ChamadoServiceTest {
         when(usuarios.obter(autorId)).thenReturn(autorId == 1L ? solicitante : tecnico);
         when(interacoes.saveAndFlush(any())).thenAnswer(invocacao -> invocacao.getArgument(0));
         InteracaoResponse resposta = servico.interagir(1L, new InteracaoRequest(autorId, "Texto"));
-        assertThat(resposta.autor().id()).isEqualTo(autorId);
+        assertThat(resposta.autorId()).isEqualTo(autorId);
         assertThat(resposta.dataHora()).isNotNull();
     }
 

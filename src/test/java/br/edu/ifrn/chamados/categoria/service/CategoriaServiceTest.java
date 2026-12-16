@@ -1,10 +1,12 @@
 package br.edu.ifrn.chamados.categoria.service;
 
 import br.edu.ifrn.chamados.categoria.dto.CategoriaRequest;
+import br.edu.ifrn.chamados.categoria.mapper.CategoriaMapperImpl;
 import br.edu.ifrn.chamados.categoria.model.Categoria;
 import br.edu.ifrn.chamados.categoria.repository.CategoriaRepository;
 import br.edu.ifrn.chamados.chamado.repository.ChamadoRepository;
 import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
+import br.edu.ifrn.chamados.setor.mapper.SetorMapperImpl;
 import br.edu.ifrn.chamados.setor.model.Setor;
 import br.edu.ifrn.chamados.setor.repository.SetorRepository;
 import br.edu.ifrn.chamados.setor.service.SetorService;
@@ -28,8 +30,9 @@ class CategoriaServiceTest {
 
     @BeforeEach
     void preparar() {
-        SetorService setorService = new SetorService(setores, categorias, usuarios, chamados);
-        categoriaService = new CategoriaService(categorias, chamados, setorService);
+        SetorService setorService = new SetorService(setores, categorias, usuarios, chamados,
+                new SetorMapperImpl(), new CategoriaMapperImpl());
+        categoriaService = new CategoriaService(categorias, chamados, setorService, new CategoriaMapperImpl());
     }
 
     @Test
