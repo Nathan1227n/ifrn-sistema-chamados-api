@@ -1,8 +1,7 @@
 package br.edu.ifrn.chamados.chamado.dto;
 
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
-public record ResolverRequest(@NotNull @Positive Long tecnicoId, @Size(max = 5000) String solucao) {
+/** Sem {@code tecnicoId}: quem resolve é o técnico do token. */
+public record ResolverRequest(@Size(max = 5000) String solucao) {
 }
