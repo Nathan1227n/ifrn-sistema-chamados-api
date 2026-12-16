@@ -227,7 +227,7 @@ A primeira execução baixa as imagens, compila a aplicação e executa os teste
 
 - Em segundo plano: `docker compose up -d --build` (logs com `docker compose logs -f api`).
 - Recomeçar com o banco zerado (apaga os dados): `docker compose down -v && docker compose up --build`.
-- Sem internet na hora da apresentação: rode antes, com internet, `docker compose pull banco` e `docker compose build`. As imagens ficam no cache local e `docker compose up` passa a funcionar offline.
+- Sem internet na hora da apresentação: rode antes, com internet, `docker pull maven:3.9.11-eclipse-temurin-21 eclipse-temurin:21-jre-alpine`, `docker compose pull banco` e `docker compose build`. As imagens ficam no cache local e `docker compose up` (sem `--build`) sobe offline com a imagem já construída.
 
 ### Credenciais do seed
 
