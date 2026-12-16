@@ -78,4 +78,52 @@ class UsuarioServiceTest {
         assertThatThrownBy(() -> usuarioService.atualizar(1L, new UsuarioRequest("Ana", "ana@ifrn.edu.br",
                 "123", "senha123", TipoUsuario.TECNICO, 1L))).isInstanceOf(RegraNegocioException.class);
     }
+
+    private Usuario existente(TipoUsuario tipo) {
+        Usuario usuario = new Usuario();
+        usuario.setId(1L);
+        usuario.setTipo(tipo);
+        usuario.setSenha("$2a$10$hashAtual");
+        when(usuarios.findById(1L)).thenReturn(Optional.of(usuario));
+        return usuario;
+    }
+
+    @Test
+    void atualizarSemSenhaMantemAAtual() {
+        Usuario usuario = existente(TipoUsuario.SOLICITANTE);
+        when(usuarios.saveAndFlush(any())).thenAnswer(invocacao -> invocacao.getArgument(0));
+        for (String senha : new String[]{null, ""}) {
+            usuarioService.atualizar(1L, new UsuarioRequest("Ana", "ana@ifrn.edu.br", "123", senha,
+                    TipoUsuario.SOLICITANTE, null));
+            assertThat(usuario.getSenha()).isEqualTo("$2a$10$hashAtual");
+        }
+    }
+
+    @Test
+    void atualizarComSenhaGravaNovoHash() {
+        Usuario usuario = existente(TipoUsuario.SOLICITANTE);
+        when(usuarios.saveAndFlush(any())).thenAnswer(invocacao -> invocacao.getArgument(0));
+        usuarioService.atualizar(1L, new UsuarioRequest("Ana", "ana@ifrn.edu.br", "123", "novaSenha1",
+                TipoUsuario.SOLICITANTE, null));
+        assertThat(passwordEncoder.matches("novaSenha1", usuario.getSenha())).isTrue();
+    }
+
+    @Test
+    void desativarTecnicoMarcaInativo() {
+        Usuario usuario = existente(TipoUsuario.TECNICO);
+        when(usuarios.saveAndFlush(any())).thenAnswer(invocacao -> invocacao.getArgument(0));
+        assertThat(usuarioService.desativar(1L).ativo()).isFalse();
+        assertThat(usuario.isAtivo()).isFalse();
+    }
+
+    @Test
+    void desativarQuemNaoEhTecnicoEhRejeitado() {
+        for (TipoUsuario tipo : new TipoUsuario[]{TipoUsuario.ADMIN, TipoUsuario.SOLICITANTE}) {
+            reset(usuarios);
+            existente(tipo);
+            assertThatThrownBy(() -> usuarioService.desativar(1L))
+                    .isInstanceOf(RegraNegocioException.class).hasMessageContaining("técnicos");
+        }
+        verify(usuarios, never()).saveAndFlush(any());
+    }
 }

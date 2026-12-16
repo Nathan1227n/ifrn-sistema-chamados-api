@@ -29,8 +29,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("integracao")
+/** Foco em persistência: o usuário fictício tem os três perfis; as regras de acesso ficam em AutorizacaoIT. */
 @Transactional
-@WithMockUser
+@WithMockUser(roles = {"ADMIN", "SOLICITANTE", "TECNICO"})
 class ApiPersistenciaIT {
     @Autowired MockMvc mvc;
     @Autowired ChamadoService servico;
