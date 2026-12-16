@@ -1,4 +1,4 @@
-package br.edu.ifrn.chamados.exception;
+package br.edu.ifrn.chamados.comum.exception;
 
 public class RegraNegocioException extends RuntimeException {
     public RegraNegocioException(String mensagem) {

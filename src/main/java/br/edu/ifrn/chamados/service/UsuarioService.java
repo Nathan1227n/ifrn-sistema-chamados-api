@@ -1,15 +1,16 @@
 package br.edu.ifrn.chamados.service;
 
-import br.edu.ifrn.chamados.dto.PaginaResposta;
+import br.edu.ifrn.chamados.comum.exception.RecursoNaoEncontradoException;
+import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
+import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
+import br.edu.ifrn.chamados.comum.paginacao.Paginacao;
+import br.edu.ifrn.chamados.comum.specification.Filtros;
 import br.edu.ifrn.chamados.dto.UsuarioEntrada;
 import br.edu.ifrn.chamados.dto.UsuarioResposta;
 import br.edu.ifrn.chamados.enums.TipoUsuario;
-import br.edu.ifrn.chamados.exception.RecursoNaoEncontradoException;
-import br.edu.ifrn.chamados.exception.RegraNegocioException;
 import br.edu.ifrn.chamados.model.Usuario;
 import br.edu.ifrn.chamados.repository.ChamadoRepository;
 import br.edu.ifrn.chamados.repository.UsuarioRepository;
-import br.edu.ifrn.chamados.specification.Filtros;
 import java.util.Locale;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;

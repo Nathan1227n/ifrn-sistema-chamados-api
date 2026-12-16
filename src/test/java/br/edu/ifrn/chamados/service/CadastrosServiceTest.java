@@ -1,10 +1,16 @@
 package br.edu.ifrn.chamados.service;
 
-import br.edu.ifrn.chamados.dto.*;
+import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
+import br.edu.ifrn.chamados.dto.CategoriaEntrada;
+import br.edu.ifrn.chamados.dto.UsuarioEntrada;
 import br.edu.ifrn.chamados.enums.TipoUsuario;
-import br.edu.ifrn.chamados.exception.RegraNegocioException;
-import br.edu.ifrn.chamados.model.*;
-import br.edu.ifrn.chamados.repository.*;
+import br.edu.ifrn.chamados.model.Categoria;
+import br.edu.ifrn.chamados.model.Setor;
+import br.edu.ifrn.chamados.model.Usuario;
+import br.edu.ifrn.chamados.repository.CategoriaRepository;
+import br.edu.ifrn.chamados.repository.ChamadoRepository;
+import br.edu.ifrn.chamados.repository.SetorRepository;
+import br.edu.ifrn.chamados.repository.UsuarioRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,5 +1,6 @@
 package br.edu.ifrn.chamados.controller;
 
+import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
 import br.edu.ifrn.chamados.dto.AssumirEntrada;
 import br.edu.ifrn.chamados.dto.CancelarEntrada;
 import br.edu.ifrn.chamados.dto.ChamadoDetalhe;
@@ -8,7 +9,6 @@ import br.edu.ifrn.chamados.dto.ChamadoFiltro;
 import br.edu.ifrn.chamados.dto.ChamadoResumo;
 import br.edu.ifrn.chamados.dto.InteracaoEntrada;
 import br.edu.ifrn.chamados.dto.InteracaoResposta;
-import br.edu.ifrn.chamados.dto.PaginaResposta;
 import br.edu.ifrn.chamados.dto.ResolverEntrada;
 import br.edu.ifrn.chamados.service.ChamadoService;
 import jakarta.validation.Valid;

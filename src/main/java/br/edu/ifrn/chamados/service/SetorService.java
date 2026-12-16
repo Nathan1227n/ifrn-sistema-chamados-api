@@ -1,17 +1,18 @@
 package br.edu.ifrn.chamados.service;
 
+import br.edu.ifrn.chamados.comum.exception.RecursoNaoEncontradoException;
+import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
+import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
+import br.edu.ifrn.chamados.comum.paginacao.Paginacao;
+import br.edu.ifrn.chamados.comum.specification.Filtros;
 import br.edu.ifrn.chamados.dto.CategoriaResposta;
-import br.edu.ifrn.chamados.dto.PaginaResposta;
 import br.edu.ifrn.chamados.dto.SetorEntrada;
 import br.edu.ifrn.chamados.dto.SetorResposta;
-import br.edu.ifrn.chamados.exception.RecursoNaoEncontradoException;
-import br.edu.ifrn.chamados.exception.RegraNegocioException;
 import br.edu.ifrn.chamados.model.Setor;
 import br.edu.ifrn.chamados.repository.CategoriaRepository;
 import br.edu.ifrn.chamados.repository.ChamadoRepository;
 import br.edu.ifrn.chamados.repository.SetorRepository;
 import br.edu.ifrn.chamados.repository.UsuarioRepository;
-import br.edu.ifrn.chamados.specification.Filtros;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;

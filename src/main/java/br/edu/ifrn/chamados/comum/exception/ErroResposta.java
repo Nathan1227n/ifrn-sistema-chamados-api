@@ -1,4 +1,4 @@
-package br.edu.ifrn.chamados.exception;
+package br.edu.ifrn.chamados.comum.exception;
 
 import java.time.LocalDateTime;
 

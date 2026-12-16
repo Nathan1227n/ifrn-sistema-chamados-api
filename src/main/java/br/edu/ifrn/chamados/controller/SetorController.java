@@ -1,7 +1,7 @@
 package br.edu.ifrn.chamados.controller;
 
+import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
 import br.edu.ifrn.chamados.dto.CategoriaResposta;
-import br.edu.ifrn.chamados.dto.PaginaResposta;
 import br.edu.ifrn.chamados.dto.SetorEntrada;
 import br.edu.ifrn.chamados.dto.SetorResposta;
 import br.edu.ifrn.chamados.service.SetorService;

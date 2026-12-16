@@ -1,5 +1,6 @@
 package br.edu.ifrn.chamados.specification;
 
+import br.edu.ifrn.chamados.comum.specification.Filtros;
 import br.edu.ifrn.chamados.dto.ChamadoFiltro;
 import br.edu.ifrn.chamados.model.Chamado;
 import org.springframework.data.jpa.domain.Specification;

@@ -1,7 +1,7 @@
 package br.edu.ifrn.chamados.controller;
 
+import br.edu.ifrn.chamados.comum.paginacao.PaginaResposta;
 import br.edu.ifrn.chamados.dto.ChamadoResumo;
-import br.edu.ifrn.chamados.dto.PaginaResposta;
 import br.edu.ifrn.chamados.dto.UsuarioEntrada;
 import br.edu.ifrn.chamados.dto.UsuarioResposta;
 import br.edu.ifrn.chamados.enums.StatusChamado;

@@ -1,4 +1,4 @@
-package br.edu.ifrn.chamados.service;
+package br.edu.ifrn.chamados.comum.paginacao;
 
 import java.util.Set;
 import org.springframework.data.domain.PageRequest;

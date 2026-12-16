@@ -1,8 +1,9 @@
 package br.edu.ifrn.chamados.controller;
 
+import br.edu.ifrn.chamados.comum.exception.RecursoNaoEncontradoException;
+import br.edu.ifrn.chamados.comum.exception.RegraNegocioException;
+import br.edu.ifrn.chamados.comum.exception.TratadorGlobalException;
 import br.edu.ifrn.chamados.config.ConfiguracaoWeb;
-import br.edu.ifrn.chamados.dto.*;
-import br.edu.ifrn.chamados.exception.*;
 import br.edu.ifrn.chamados.service.ChamadoService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,4 +1,4 @@
-package br.edu.ifrn.chamados.exception;
+package br.edu.ifrn.chamados.comum.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;

@@ -1,4 +1,4 @@
-package br.edu.ifrn.chamados.specification;
+package br.edu.ifrn.chamados.comum.specification;
 
 import jakarta.persistence.criteria.Path;
 import java.util.Locale;

@@ -1,4 +1,4 @@
-package br.edu.ifrn.chamados.dto;
+package br.edu.ifrn.chamados.comum.paginacao;
 
 import java.util.List;
 import org.springframework.data.domain.Page;
