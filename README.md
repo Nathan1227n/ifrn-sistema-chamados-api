@@ -233,6 +233,7 @@ A coleção percorre o fluxo completo e pode ser executada de cima a baixo sem e
 | --- | --- | --- |
 | [requisicoes.http](requisicoes.http) | IntelliJ IDEA (*Run All Requests in File*) | `> {% client.global.set("tokenSolicitante", response.body.token); %}` |
 | [sistema-chamados.postman_collection.json](sistema-chamados.postman_collection.json) | Postman (*Run collection*) ou `npx newman run` | `pm.collectionVariables.set("tokenSolicitante", pm.response.json().token)` |
+| [sistema-chamados.insomnia.json](sistema-chamados.insomnia.json) | Insomnia (*Import*) | Encadeamento nativo *Response → Body Attribute* (`$.token`, `$.id`) |
 
 No VS Code (REST Client), use requisições nomeadas: `# @name login` e depois `{{login.response.body.token}}`.
 

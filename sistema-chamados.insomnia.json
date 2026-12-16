@@ -1,0 +1,796 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-12-16T00:00:00.000Z",
+  "__export_source": "insomnia.desktop.app:v10.0.0",
+  "resources": [
+    {
+      "_id": "wrk_sistema_chamados",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "Sistema de Chamados — IFRN",
+      "description": "Execute as requisições na ordem. Os tokens e ids são lidos das respostas anteriores.",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_base",
+      "_type": "environment",
+      "parentId": "wrk_sistema_chamados",
+      "name": "Base Environment",
+      "data": {
+        "baseUrl": "http://localhost:8080"
+      },
+      "isPrivate": false
+    },
+    {
+      "_id": "fld_1",
+      "_type": "request_group",
+      "parentId": "wrk_sistema_chamados",
+      "name": "1. Fluxo principal",
+      "metaSortKey": 100
+    },
+    {
+      "_id": "fld_2",
+      "_type": "request_group",
+      "parentId": "wrk_sistema_chamados",
+      "name": "2. Acesso negado",
+      "metaSortKey": 200
+    },
+    {
+      "_id": "fld_3",
+      "_type": "request_group",
+      "parentId": "wrk_sistema_chamados",
+      "name": "3. Técnico de outro setor e cancelamento",
+      "metaSortKey": 300
+    },
+    {
+      "_id": "fld_4",
+      "_type": "request_group",
+      "parentId": "wrk_sistema_chamados",
+      "name": "4. Visões por perfil e ADMIN",
+      "metaSortKey": 400
+    },
+    {
+      "_id": "fld_5",
+      "_type": "request_group",
+      "parentId": "wrk_sistema_chamados",
+      "name": "5. Validação",
+      "metaSortKey": 500
+    },
+    {
+      "_id": "req_01",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "1. Registrar um solicitante (público) — 201; 409 se a coleção já foi executada neste banco",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/auth/registrar",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"nome\":\"Eva Santos\",\"email\":\"eva@ifrn.edu.br\",\"senha\":\"senha123\",\"matricula\":\"20260005\"}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 10,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_02",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "2. Login do solicitante — 200, guarda o token",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/auth/login",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"email\":\"eva@ifrn.edu.br\",\"senha\":\"senha123\"}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 20,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_03",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "3. Abrir chamado (categoria 2: Equipamentos de TI, setor COTIC) — 201, guarda o id",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/chamados",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_02', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"titulo\":\"Projetor não funciona\",\"descricao\":\"O projetor não liga.\",\"local\":\"Sala 12\",\"prioridade\":\"ALTA\",\"categoriaId\":2}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 30,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_04",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "4. Login do técnico do setor (Carlos, COTIC) — 200, guarda o token",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/auth/login",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"email\":\"carlos@ifrn.edu.br\",\"senha\":\"senha123\"}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 40,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_05",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "5. Técnico assume (sem corpo) — 200, status EM_ATENDIMENTO",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/chamados/{% response 'body', 'req_03', 'b64::JC5pZA==::46b', 'no-history', 60 %}/assumir",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_04', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 50,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_06",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "6a. Interação do solicitante — 201",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/chamados/{% response 'body', 'req_03', 'b64::JC5pZA==::46b', 'no-history', 60 %}/interacoes",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_02', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"texto\":\"O problema continua acontecendo.\"}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 60,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_07",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "6b. Interação do técnico — 201",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/chamados/{% response 'body', 'req_03', 'b64::JC5pZA==::46b', 'no-history', 60 %}/interacoes",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_04', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"texto\":\"Vou verificar a fonte do projetor.\"}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 70,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_08",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "7. Técnico resolve — 200, status RESOLVIDO com dataFechamento",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/chamados/{% response 'body', 'req_03', 'b64::JC5pZA==::46b', 'no-history', 60 %}/resolver",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_04', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"solucao\":\"Projetor reparado com substituição da fonte.\"}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 80,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_09",
+      "_type": "request",
+      "parentId": "fld_1",
+      "name": "8. Solicitante confere a solução e o histórico — 200",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/chamados/{% response 'body', 'req_03', 'b64::JC5pZA==::46b', 'no-history', 60 %}",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_02', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 90,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_10",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "9. Sem token — 401",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/chamados",
+      "headers": [],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 100,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_11",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "10. Token inválido — 401",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/chamados",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer token.adulterado.invalido"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 110,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_12",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "11. Solicitante tentando criar setor (só ADMIN) — 403",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/setores",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_02', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"nome\":\"Biblioteca\",\"sigla\":\"BIB\"}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 120,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_13",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "12. Login de outro solicitante (Ana) — 200, guarda o token",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/auth/login",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"email\":\"ana@ifrn.edu.br\",\"senha\":\"senha123\"}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 130,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_14",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "13. Solicitante vendo chamado de outro — 403",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/chamados/{% response 'body', 'req_03', 'b64::JC5pZA==::46b', 'no-history', 60 %}",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_13', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 140,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_15",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "14. Login com senha errada — 401, mesma mensagem de email inexistente",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/auth/login",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"email\":\"eva@ifrn.edu.br\",\"senha\":\"senhaErrada\"}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 150,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_16",
+      "_type": "request",
+      "parentId": "fld_2",
+      "name": "15. Resolvido não aceita interação — 409",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/chamados/{% response 'body', 'req_03', 'b64::JC5pZA==::46b', 'no-history', 60 %}/interacoes",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_02', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"texto\":\"Nova mensagem após o encerramento.\"}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 160,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_17",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "16. Abrir outro chamado, sem prioridade (padrão MEDIA) — 201, guarda o id",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/chamados",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_02', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"titulo\":\"Internet lenta\",\"descricao\":\"A rede cai toda hora.\",\"local\":\"Laboratório 3\",\"categoriaId\":1}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 170,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_18",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "17. Login da técnica da Manutenção (Daniela) — 200, guarda o token",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/auth/login",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"email\":\"daniela@ifrn.edu.br\",\"senha\":\"senha123\"}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 180,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_19",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "18. Técnico de outro setor assumindo — 409 (regra de negócio do setor responsável)",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/chamados/{% response 'body', 'req_17', 'b64::JC5pZA==::46b', 'no-history', 60 %}/assumir",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_18', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 190,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_20",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "19. Técnico tentando cancelar (só SOLICITANTE) — 403",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/chamados/{% response 'body', 'req_17', 'b64::JC5pZA==::46b', 'no-history', 60 %}/cancelar",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_04', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 200,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_21",
+      "_type": "request",
+      "parentId": "fld_3",
+      "name": "20. Solicitante dono cancela o chamado aberto (sem corpo) — 200",
+      "method": "PATCH",
+      "url": "{{ _.baseUrl }}/chamados/{% response 'body', 'req_17', 'b64::JC5pZA==::46b', 'no-history', 60 %}/cancelar",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_02', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 210,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_22",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "21. Solicitante lista só os próprios chamados, mesmo pedindo os de outro — 200",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/chamados?solicitanteId=1&page=0&size=10&sort=dataAbertura,desc",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_02', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 220,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_23",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "22. Técnico lista só os chamados do seu setor — 200",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/chamados?status=RESOLVIDO&page=0&size=10",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_04', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 230,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_24",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "23. Dados do usuário logado — 200",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/usuarios/me",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_04', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 240,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_25",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "24. Todos os autenticados leem categorias — 200",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/categorias?setorId=1&page=0&size=10",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_02', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 250,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_26",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "25. Solicitante tentando listar usuários (só ADMIN) — 403",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/usuarios",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_02', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 260,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_27",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "26. Login do ADMIN — 200, guarda o token",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/auth/login",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"email\":\"admin@ifrn.edu.br\",\"senha\":\"senha123\"}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 270,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_28",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "27. ADMIN lista técnicos da COTIC — 200",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/usuarios?tipo=TECNICO&setorId=1&page=0&size=10&sort=nome,asc",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_27', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 280,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_29",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "28. ADMIN vê todos os chamados com filtros combinados — 200",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/chamados?setorId=1&prioridade=ALTA&page=0&size=10&sort=dataAbertura,desc",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_27', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 290,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_30",
+      "_type": "request",
+      "parentId": "fld_4",
+      "name": "29. ADMIN não abre chamado (só SOLICITANTE) — 403",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/chamados",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_27', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"titulo\":\"Teste\",\"descricao\":\"Tentativa do admin.\",\"local\":\"Sala 1\",\"categoriaId\":1}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 300,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_31",
+      "_type": "request",
+      "parentId": "fld_5",
+      "name": "30. Bean Validation no cadastro — 400",
+      "method": "POST",
+      "url": "{{ _.baseUrl }}/auth/registrar",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"nome\":\"\",\"email\":\"email-invalido\",\"senha\":\"123\",\"matricula\":\"\"}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 310,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_32",
+      "_type": "request",
+      "parentId": "fld_5",
+      "name": "31. Enum inválido — 400",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/chamados?status=FECHADO",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_27', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 320,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    },
+    {
+      "_id": "req_33",
+      "_type": "request",
+      "parentId": "fld_5",
+      "name": "32. Recurso inexistente — 404",
+      "method": "GET",
+      "url": "{{ _.baseUrl }}/chamados/999999999",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {% response 'body', 'req_27', 'b64::JC50b2tlbg==::46b', 'no-history', 60 %}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 330,
+      "settingFollowRedirects": "global",
+      "settingEncodeUrl": true
+    }
+  ]
+}
