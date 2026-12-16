@@ -10,7 +10,7 @@ Encaminhar problemas ao setor responsável pela categoria, permitindo que um té
 
 ## 3. Tecnologias
 
-Java 21, Maven, Spring Boot 4.1.2, Spring MVC, Spring Data JPA, Spring Security, Bean Validation, PostgreSQL, Flyway, Lombok, JUnit 5, Mockito e Docker Compose. A imagem de execução usa JRE 21 e usuário sem privilégios de root.
+Java 21, Maven, Spring Boot 4.1.2, Spring MVC, Spring Data JPA, Spring Security, JWT (jjwt), Bean Validation, PostgreSQL, Flyway, Lombok, JUnit 5, Mockito e Docker Compose. A imagem de execução usa JRE 21 e usuário sem privilégios de root.
 
 ## 4. Arquitetura em camadas
 
@@ -20,6 +20,9 @@ O código fica em `src/main/java/br/edu/ifrn/chamados` e é **organizado por fun
 br/edu/ifrn/chamados/
 ├── SistemaChamadosApplication.java
 ├── config/                 ConfiguracaoWeb, SecurityConfig
+├── auth/
+│   ├── exception/          TokenInvalidoException
+│   └── service/            TokenService
 ├── comum/
 │   ├── exception/          ErroResposta, RecursoNaoEncontradoException,
 │   │                       RegraNegocioException, TratadorGlobalException
@@ -71,6 +74,7 @@ br/edu/ifrn/chamados/
 | `comum/exception` | Exceções próprias e tratamento uniforme de erros |
 | `comum/mapper` | Normalizações de texto (`aparar`, `maiusculo`, `minusculo`) usadas pelos mappers |
 | `comum/paginacao` | Resposta paginada e validação de ordenação/tamanho de página |
+| `auth` | Emissão e validação do token JWT |
 | `config` | Validação dos parâmetros de paginação e configuração do Spring Security |
 
 Os enums ficam no `model` da funcionalidade a que pertencem. `Interacao` fica em `chamado` porque só existe ligada a um chamado. Os testes em `src/test/java` espelham a mesma estrutura.
@@ -78,6 +82,8 @@ Os enums ficam no `model` da funcionalidade a que pertencem. `Interacao` fica em
 Entidades não são serializadas nas respostas: toda conversão entre entidade e DTO é feita pelos mappers MapStruct (`@Mapper(componentModel = "spring")`), cuja implementação é gerada na compilação em `target/generated-sources/annotations/`. Os mappers só copiam o que o cliente pode definir; status, datas, solicitante, técnico e demais campos de regra de negócio são preenchidos pelo service. Operações de escrita são transacionais. Alterações de estado do chamado e novas interações usam bloqueio pessimista na linha do chamado, evitando que duas ações simultâneas executem transições incompatíveis.
 
 **Autenticação (base).** `Usuario` implementa `UserDetails`: o *username* é o email, a senha é o hash BCrypt, a authority é `ROLE_` + tipo (`ROLE_ADMIN`, `ROLE_SOLICITANTE`, `ROLE_TECNICO`) e `isEnabled()` reflete `ativo`, de modo que usuário desativado não entra. `UsuarioDetailsService` carrega o usuário com `findByEmailIgnoreCase`, que usa `@EntityGraph` para trazer o setor junto: o setor é LAZY e, com `open-in-view=false`, acessá-lo depois da consulta lançaria `LazyInitializationException`. Por enquanto `SecurityConfig` libera todas as rotas (CSRF desabilitado) e expõe o `PasswordEncoder` BCrypt; as regras de acesso com JWT entram em seguida.
+
+**Token JWT.** `TokenService.gerarToken` emite um JWT HS256 com `sub` (email), `perfil` (tipo do usuário), `iat` e `exp`; `extrairEmail` valida assinatura e expiração e lança `TokenInvalidoException` se o token for malformado, adulterado, assinado com outra chave ou expirado. O payload é apenas Base64URL, não criptografado, por isso nunca leva a senha. A chave vem de `JWT_SECRET` (mínimo de 32 caracteres, sem valor padrão no `application.properties`) e a validade de `JWT_EXPIRACAO_MS` (padrão de 1 hora).
 
 ## 5. Entidades e relacionamentos
 
@@ -164,7 +170,7 @@ Base da API: **http://localhost:8080**. Não há página web na raiz `/`; use os
 
 O Compose utiliza PostgreSQL 17 e volume persistente `dados_postgres`. O banco não publica uma porta no host. `docker compose down` encerra os serviços e mantém os dados. `docker compose down -v` apaga o banco local: use somente se quiser reiniciá-lo.
 
-As credenciais padrão do Compose são exclusivamente locais. Para sobrescrever, copie `.env.example` para `.env` ou defina `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` e `API_PORT` no ambiente. `.env` é ignorado pelo Git e pelo Docker build. Alterar essas variáveis não muda automaticamente as credenciais de um volume já inicializado.
+As credenciais padrão do Compose são exclusivamente locais. Para sobrescrever, copie `.env.example` para `.env` ou defina `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `API_PORT`, `JWT_SECRET` e `JWT_EXPIRACAO_MS` no ambiente. O Compose traz uma `JWT_SECRET` de desenvolvimento como padrão para `docker compose up` funcionar sem passo manual; troque-a em qualquer ambiente que não seja local. `.env` é ignorado pelo Git e pelo Docker build. Alterar essas variáveis não muda automaticamente as credenciais de um volume já inicializado.
 
 Execução opcional com Java 21, Maven e PostgreSQL locais:
 
@@ -172,10 +178,11 @@ Execução opcional com Java 21, Maven e PostgreSQL locais:
 export DB_URL=jdbc:postgresql://localhost:5432/chamados
 export DB_USERNAME=seu_usuario
 export DB_PASSWORD=sua_senha
+export JWT_SECRET=uma-chave-local-com-pelo-menos-32-caracteres
 ./mvnw spring-boot:run
 ```
 
-O banco deve existir; o Flyway cria as tabelas. `application.properties` não contém usuário ou senha fixos.
+O banco deve existir; o Flyway cria as tabelas. `application.properties` não contém usuário, senha ou chave JWT fixos; sem `JWT_SECRET` a aplicação não sobe.
 
 ## 9. Exemplos de requisições
 
@@ -291,4 +298,4 @@ TEST_DB_PASSWORD=testes_local ./mvnw -Pintegracao verify
 docker rm -f chamados-testes
 ```
 
-A configuração de teste aceita `TEST_DB_URL` (padrão `jdbc:postgresql://localhost:55432/chamados_teste`), `TEST_DB_USERNAME` (padrão `postgres`) e `TEST_DB_PASSWORD`. Use somente banco dedicado, nunca produção. Os casos de persistência são transacionais e revertidos ao final. Relatórios ficam em `target/surefire-reports` e `target/failsafe-reports`.
+A configuração de teste aceita `TEST_DB_URL` (padrão `jdbc:postgresql://localhost:55432/chamados_teste`), `TEST_DB_USERNAME` (padrão `postgres`), `TEST_DB_PASSWORD` e `TEST_JWT_SECRET` (padrão: chave fictícia de teste). Use somente banco dedicado, nunca produção. Os casos de persistência são transacionais e revertidos ao final. Relatórios ficam em `target/surefire-reports` e `target/failsafe-reports`.
